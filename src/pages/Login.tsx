@@ -4,7 +4,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Lock, Loader2, Eye, EyeOff } from "lucide-react";
+import { Lock, Loader2, Eye, EyeOff, Mail, ShieldCheck, ArrowRight } from "lucide-react";
+import brandSymbol from "@/assets/csdash-brand/csdash-symbol.png";
+import brandWordmark from "@/assets/csdash-brand/csdash-wordmark-dark.png";
+import loginArt from "@/assets/csdash-brand/csdash-login-threads-v12.svg";
+import "@/styles/csLoginExecutiveV11.css";
+import "@/styles/csLoginExecutiveV12.css";
 
 export default function Login() {
   const { user, signIn } = useAuth();
@@ -15,7 +20,7 @@ export default function Login() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  if (user) return <Navigate to="/admin/comercial" replace />;
+  if (user) return <Navigate to="/" replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -27,57 +32,34 @@ export default function Login() {
       setErro("Email ou senha incorretos.");
       return;
     }
-    navigate("/admin/comercial");
+    navigate("/", { replace: true });
   }
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden bg-background">
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background: [
-            "radial-gradient(ellipse 60% 40% at 15% 10%, hsl(355 82% 51% / 0.18), transparent 60%)",
-            "radial-gradient(ellipse 50% 35% at 85% 85%, hsl(355 82% 51% / 0.10), transparent 60%)",
-            "radial-gradient(ellipse 40% 30% at 50% 50%, hsl(240 22% 12% / 0.6), transparent 70%)",
-          ].join(", "),
-        }}
-      />
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.03]"
-        style={{
-          backgroundImage:
-            "linear-gradient(hsl(0 0% 100%) 1px, transparent 1px), linear-gradient(90deg, hsl(0 0% 100%) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      <div className="relative z-10 w-full max-w-sm">
-        <div className="flex flex-col items-center gap-3 mb-8">
-          <div
-            className="h-14 w-14 rounded-2xl flex items-center justify-center text-white glow-red"
-            style={{ backgroundImage: "var(--gradient-red)" }}
-          >
-            <Lock className="h-6 w-6" />
-          </div>
-          <div className="text-center">
-            <h1 className="font-display font-bold text-2xl tracking-wide">
-              CS<span className="text-gradient"> Dash</span>
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Costurando Sucesso — Área Administrativa
-            </p>
-          </div>
+    <main className="cs-login-v1 cs-login-v12">
+      <section className="cl-brand-panel cs-login-v12-hero" aria-label="Costurando Sucesso">
+        <img className="cl-art" src={loginArt} alt="" aria-hidden="true" />
+        <div className="cl-brand">
+          <img className="cl-symbol" src={brandSymbol} alt="" />
+          <div className="cl-brand-type"><img className="cl-wordmark" src={brandWordmark} alt="CS Dash" /><span>COSTURANDO SUCESSO</span></div>
         </div>
-        <div
-          className="rounded-2xl border backdrop-blur-xl p-8 shadow-2xl"
-          style={{
-            background: "hsl(var(--card) / 0.65)",
-            borderColor: "hsl(var(--border))",
-            boxShadow: "0 0 0 1px hsl(0 0% 100% / 0.04) inset, 0 24px 48px hsl(240 22% 4% / 0.5)",
-          }}
-        >
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <div className="cl-hero"><h1 className="cs-login-v12-headline">Gestão conectada.<br /><span>Decisões inteligentes.</span></h1>
+<p className="cs-login-v12-description">Dados, indicadores e operações em um só lugar.</p></div>
+        <div className="cl-brand-foot" aria-hidden="true" />
+      </section>
+      <section className="cl-right cs-login-v12-auth" aria-label="Login">
+        <div className="cl-content cs-login-v12-wrap">
+          <div className="cl-brand cl-mobile">
+            <img className="cl-symbol" src={brandSymbol} alt="" />
+            <div className="cl-brand-type"><img className="cl-wordmark" src={brandWordmark} alt="CS Dash" /><span>COSTURANDO SUCESSO</span></div>
+          </div>
+          <div className="cl-access"><ShieldCheck size={15} aria-hidden="true" /> Área administrativa</div>
+          <h2 className="cl-title cs-login-v12-title">Acesse seu painel</h2>
+          <div className="cl-form">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5 cs-login-v12-form cs-login-v12-card">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">E-mail</Label>
+              <div className="cl-input-wrap"><Mail className="cl-input-icon" aria-hidden="true" />
               <Input
                 id="email"
                 type="email"
@@ -88,19 +70,19 @@ export default function Login() {
                 required
                 className="h-10"
               />
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="senha">Senha</Label>
                 <Link
                   to="/reset-password"
-                  className="text-xs text-muted-foreground hover:text-primary transition-colors"
-                  tabIndex={-1}
+                  className="cl-forgot transition-colors"
                 >
                   Esqueceu a senha?
                 </Link>
               </div>
-              <div className="relative">
+              <div className="relative cl-input-wrap"><Lock className="cl-input-icon" aria-hidden="true" />
                 <Input
                   id="senha"
                   type={mostrarSenha ? "text" : "password"}
@@ -114,8 +96,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setMostrarSenha((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  tabIndex={-1}
+                  className="absolute top-1/2 -translate-y-1/2 cl-eye transition-colors"
                   aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                 >
                   {mostrarSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -123,14 +104,14 @@ export default function Login() {
               </div>
             </div>
             {erro && (
-              <p className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
+              <p role="alert" className="text-sm cl-error border rounded-lg px-3 py-2">
                 {erro}
               </p>
             )}
             <Button
               type="submit"
               disabled={enviando}
-              className="mt-1 h-10 w-full btn-primary-red"
+              className="mt-1 cl-submit"
             >
               {enviando ? (
                 <span className="flex items-center gap-2">
@@ -138,15 +119,14 @@ export default function Login() {
                   Entrando…
                 </span>
               ) : (
-                "Entrar"
+                <span className="flex items-center gap-2">Entrar <ArrowRight size={17} aria-hidden="true" /></span>
               )}
             </Button>
           </form>
+          </div>
+          <p className="cl-security"><Lock size={14} aria-hidden="true" /> Acesso restrito à equipe Costurando Sucesso</p>
         </div>
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Acesso restrito à equipe Costurando Sucesso
-        </p>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

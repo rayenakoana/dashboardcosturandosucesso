@@ -1,0 +1,101 @@
+/* CS DASH — INSTAGRAM HEADER V9 FINAL */
+
+.cs-ig26 .cs-ig26__intro--v9 {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  min-height: 0;
+  height: auto;
+  margin: 0 0 16px;
+  padding: 13px 18px 14px 21px;
+  border-left: 0;
+  border-bottom: 1px solid rgba(135,158,190,.16);
+  background: linear-gradient( 90deg, rgba(247,48,78,.055) 0%, rgba(31,42,59,.035) 44%, transparent 85% );
+  box-shadow: none;
+}
+
+.cs-ig26 .cs-ig26__intro--v9::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 0;
+  width: 3px;
+  background: #F7304E;
+  box-shadow: 0 0 12px rgba(247,48,78,.12);
+  pointer-events: none;
+}
+
+.cs-ig26 .cs-ig26__intro--v9 .cs-ig26__intro-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.cs-ig26 .cs-ig26__intro--v9 .cs-ig26__page-title-v9 {
+  display: block;
+  margin: 0;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 34.686px;
+  font-weight: 800;
+  line-height: 36.7672px;
+  letter-spacing: -.045em;
+  color: #F5F6FA;
+}
+
+.cs-ig26 .cs-ig26__intro--v9 .cs-ig26__page-subtitle-v9 {
+  margin: 0;
+  color: #A2B0C5;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17.2953px;
+  letter-spacing: .825px;
+  text-transform: uppercase;
+}
+
+.cs-ig26 .cs-ig26__snapshot--v9 {
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(122,153,177,.18);
+}
+
+.cs-ig26 .cs-ig26__snapshot--v9 span {
+  color: #8EA6BB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .09em;
+}
+
+.cs-ig26 .cs-ig26__snapshot--v9 strong {
+  color: #EAF1F8;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.cs-ig26 .cs-ig26__filters--v4
+.cs-ig26__filter-col-header span {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .cs-ig26 .cs-ig26__intro--v9 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cs-ig26 .cs-ig26__snapshot--v9 {
+    align-items: flex-start;
+    padding: 0;
+    border-left: 0;
+  }
+}

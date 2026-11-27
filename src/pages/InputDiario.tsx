@@ -99,8 +99,8 @@ export default function InputDiario() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Input Diário</h1>
-          <p className="text-muted-foreground text-sm mt-1">Lançamento em massa de métricas por funil</p>
+          <h1 data-cs-typo-v3="page-title" className="text-3xl font-bold tracking-tight">Input Diário</h1>
+          <p data-cs-typo-v3="page-subtitle" className="text-muted-foreground text-sm mt-1">Lançamento em massa de métricas por funil</p>
         </div>
         <Button variant="outline" className="gap-1 text-xs" onClick={exportCSV}>
           <Download className="h-3.5 w-3.5" /> Exportar CSV

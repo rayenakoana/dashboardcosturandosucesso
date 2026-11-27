@@ -1,0 +1,249 @@
+/*
+ CS DASH — INSTAGRAM EXECUTIVO V6
+ Refinamento dos indicadores e desempenho por conta.
+ Preserva identidade Executivo CS — Glass Sutil.
+*/
+
+/* 1. HIERARQUIA DO RESUMO */
+
+.cs-ig26__summary .cs-ig26__panel-heading {
+  margin-bottom: 17px;
+}
+
+.cs-ig26__summary .cs-ig26__panel-heading span {
+  font-size: 11px;
+  color: #8fa8b7;
+}
+
+.cs-ig26__summary .cs-ig26__kpis {
+  gap: 11px;
+}
+
+/* 2. SUPERFICIES DOS KPIS */
+
+.cs-ig26__summary .cs-ig26__kpi {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: 163px;
+  padding: 17px 17px 14px;
+  border: 1px solid rgba(121,155,173,.19);
+  border-radius: 9px;
+  background: linear-gradient(
+    155deg,
+    #0d202b 0%,
+    #091822 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035);
+  transition:
+    border-color .2s ease,
+    background .2s ease;
+}
+
+.cs-ig26__summary .cs-ig26__kpi:hover {
+  border-color: rgba(153,184,198,.37);
+  background: linear-gradient(
+    155deg,
+    #102531 0%,
+    #0b1c27 100%
+  );
+}
+
+/* 3. ICONE COMO APOIO, NAO PROTAGONISTA */
+
+.cs-ig26__summary .cs-ig26__kpi-icon {
+  position: absolute;
+  top: 16px;
+  right: 15px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border-radius: 0;
+  background: transparent !important;
+  color: #f7304e;
+  opacity: .9;
+}
+
+.cs-ig26__summary .cs-ig26__kpi-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+
+/* 4. ORDEM E ESCALA DAS INFORMACOES */
+
+.cs-ig26__summary .cs-ig26__kpi > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Nome da metrica em primeiro lugar */
+
+.cs-ig26__summary .cs-ig26__kpi > div > span {
+  order: 1;
+  max-width: calc(100% - 26px);
+  color: #b8cad4 !important;
+  font-size: 12px !important;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+/* Valor principal */
+
+.cs-ig26__summary .cs-ig26__kpi b {
+  order: 2;
+  margin-top: 13px;
+  color: #ffffff;
+  font-family: 'Barlow Condensed',sans-serif;
+  font-size: clamp(28px,2vw,36px);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -.018em;
+}
+
+/* Contexto do valor */
+
+.cs-ig26__summary .cs-ig26__kpi small {
+  order: 3;
+  margin-top: 6px;
+  color: #89a5b4;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* Comparacao no rodape */
+
+.cs-ig26__summary .cs-ig26__kpi > div > div {
+  order: 4;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  margin-top: auto;
+  padding-top: 11px;
+  border-top: 1px solid rgba(121,155,173,.13);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cs-ig26__summary .cs-ig26__trend {
+  font-size: 11px;
+  font-weight: 700;
+  gap: 5px;
+}
+
+/* 5. DESEMPENHO POR CONTA */
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__panel-heading {
+  margin-bottom: 17px;
+}
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-grid {
+  gap: 14px;
+}
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-grid > * {
+  border-radius: 9px;
+  border-color: rgba(121,155,173,.19);
+  background: linear-gradient(
+    155deg,
+    rgba(12,30,41,.98),
+    rgba(8,23,32,.98)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+/* Faixa de metricas por conta */
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-metrics {
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(121,155,173,.15);
+  gap: 0;
+}
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-metrics > div {
+  min-width: 0;
+  padding-left: 14px;
+  padding-right: 12px;
+  border-left-color: rgba(121,155,173,.17);
+}
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-metrics > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.cs-ig26__summary + .cs-ig26__panel
+.cs-ig26__account-metrics b {
+  font-size: 27px;
+  font-weight: 750;
+  line-height: 1.03;
+  letter-spacing: -.01em;
+}
+
+/* 6. RESPONSIVIDADE */
+
+@media (max-width: 1480px) {
+  .cs-ig26__summary .cs-ig26__kpi {
+    padding: 15px 13px 13px;
+  }
+
+  .cs-ig26__summary .cs-ig26__kpi b {
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .cs-ig26__summary .cs-ig26__kpi {
+    min-height: 154px;
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-ig26__summary .cs-ig26__kpi {
+    min-height: 150px;
+  }
+
+  .cs-ig26__summary + .cs-ig26__panel
+  .cs-ig26__account-metrics > div {
+    padding-left: 10px;
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .cs-ig26__summary .cs-ig26__kpi {
+    min-height: 145px;
+  }
+
+  .cs-ig26__summary .cs-ig26__kpi b {
+    font-size: 32px;
+  }
+
+  .cs-ig26__summary + .cs-ig26__panel
+  .cs-ig26__account-metrics > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ig26__summary .cs-ig26__kpi {
+    transition: none;
+  }
+}

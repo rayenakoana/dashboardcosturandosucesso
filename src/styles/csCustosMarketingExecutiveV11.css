@@ -1,0 +1,127 @@
+/* CS DASH — Custos de Marketing V1.1. Controles derivados da Central de Vendas V3.1. */
+.cs-custos-v3-scope {
+  --cm-red:#f7304e; --cm-text:#f0f5fb; --cm-muted:#9ebbd5; --cm-line:#2a3b4c;
+  --cm-panel:#121f2c; --cm-panel-end:#101a25; --cm-field:#111d29; --cm-hover:#203446;
+  --cm-green:#32d2a3; --cm-amber:#e6b55e; --cm-gradient:linear-gradient(125deg,#182230,#101a25 88%);
+  --custos-red:var(--cm-red); --custos-border:var(--cm-line);
+  font-family:Inter,"Segoe UI",system-ui,sans-serif; color:var(--cm-text); font-size:12px;
+}
+html.light .cs-custos-v3-scope, html[data-theme="light"] .cs-custos-v3-scope {
+  --cm-red:#d92343; --cm-text:#192b3b; --cm-muted:#4d657a; --cm-line:#cbd7e2;
+  --cm-panel:#fff; --cm-panel-end:#f3f7fb; --cm-field:#f8fafc; --cm-hover:#e7eff7;
+  --cm-green:#087951; --cm-amber:#8c5908; --cm-gradient:linear-gradient(125deg,#fff,#f2f6fa 88%);
+}
+
+.cs-custos-v3-select-menu.cs-custos-v3-scope{max-height:min(280px,var(--radix-select-content-available-height,280px));max-width:calc(100vw - 24px);}
+.cs-custos-v3-select-menu [role="option"]{font:500 12px/17px Inter,sans-serif;min-height:32px;white-space:normal;overflow-wrap:anywhere;}
+.cs-custos-v3-calendar.cs-custos-v3-scope{width:min(300px,calc(100vw - 24px),var(--radix-popover-content-available-width,300px));padding:11px!important;max-height:var(--radix-popover-content-available-height,480px);overflow:auto;}
+.cs-custos-v3-calendar-title{font:650 12px/18px Inter,sans-serif;border-bottom:1px solid var(--cm-line);padding:0 3px 8px;}
+.cs-custos-v3-calendar .rdp{padding:9px 0 3px!important;margin:0;}
+.cs-custos-v3-calendar .rdp-months,.cs-custos-v3-calendar .rdp-month{width:100%;}
+.cs-custos-v3-calendar .rdp-caption_label{font:650 12px/18px Inter,sans-serif;text-transform:capitalize;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:3px;}
+.cs-custos-v3-cal-cell,.cs-custos-v3-cal-week{min-width:0;text-align:center;padding:0;}
+.cs-custos-v3-cal-week{color:var(--cm-muted);font:600 10px/20px Inter,sans-serif;}
+.cs-custos-v3-cal-day{width:100%;height:32px;border-radius:6px;font:500 12px/16px Inter,sans-serif;color:var(--cm-text);}
+.cs-custos-v3-cal-day:hover{background:var(--cm-hover);}.cs-custos-v3-cal-selected,.cs-custos-v3-cal-selected:hover{background:var(--cm-red);color:white;}.cs-custos-v3-cal-today:not(.cs-custos-v3-cal-selected){outline:1px solid var(--cm-red);outline-offset:-1px;}
+.cs-custos-v3-calendar-footer{border-top:1px solid var(--cm-line);display:flex;justify-content:space-between;padding-top:7px;gap:10px;}
+.cs-custos-v3-calendar-footer button{font:650 11px/17px Inter,sans-serif;color:var(--cm-red);padding:5px 3px;}
+.cs-custos-v3-calendar.cs-custos-v3-scope{box-sizing:border-box;width:min(300px,calc(100vw - 24px),var(--radix-popover-content-available-width,300px));padding:12px!important;overflow:auto;overscroll-behavior:contain;}
+.cs-custos-v3-calendar .rdp,.cs-custos-v3-calendar .cs-custos-v31-cal-months,.cs-custos-v3-calendar .cs-custos-v31-cal-month{display:block;width:100%;min-width:0;margin:0;}
+.cs-custos-v3-calendar .rdp{padding:9px 0 5px!important;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-caption{position:relative;display:flex;align-items:center;justify-content:center;min-height:32px;margin:0 0 8px;padding:0 35px;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-caption-label{font:650 13px/18px Inter,sans-serif;text-transform:capitalize;white-space:normal;text-align:center;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-nav{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-nav-button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--cm-line);border-radius:6px;background:var(--cm-field);color:var(--cm-muted);pointer-events:auto;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-nav-button:hover{background:var(--cm-hover);color:var(--cm-text);}
+.cs-custos-v3-calendar .cs-custos-v31-cal-nav-button:disabled{opacity:.4;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-table{display:table;table-layout:fixed;width:100%;border-collapse:separate;border-spacing:2px 3px;margin:0;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-head{display:table-header-group;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-body{display:table-row-group;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-row{display:table-row;margin:0;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-week,.cs-custos-v3-calendar .cs-custos-v3-cal-cell{display:table-cell;width:14.285714%;padding:0;text-align:center;vertical-align:middle;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-week{height:23px;font:600 10px/18px Inter,sans-serif;color:var(--cm-muted);}
+.cs-custos-v3-calendar .cs-custos-v3-cal-day{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:32px;min-width:0;padding:0;border:1px solid transparent;border-radius:6px;font:500 12px/16px Inter,sans-serif;font-variant-numeric:tabular-nums;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-day:focus-visible,.cs-custos-v3-calendar .cs-custos-v31-cal-nav-button:focus-visible{outline:2px solid var(--cm-red);outline-offset:-2px;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-selected,.cs-custos-v3-calendar .cs-custos-v3-cal-selected:hover{background:var(--cm-red);border-color:var(--cm-red);color:white;font-weight:700;}
+.cs-custos-v3-calendar .cs-custos-v3-cal-selected:focus-visible{outline:2px solid white;outline-offset:-3px;}
+.cs-custos-v3-calendar .cs-custos-v31-cal-disabled{opacity:.4;}
+.cs-custos-v3-calendar .cs-custos-v3-calendar-footer{padding-top:7px;margin-top:4px;}
+.cs-custos-v3-calendar .cs-custos-v3-calendar-footer button{min-height:30px;padding:5px 8px;border-radius:5px;}
+.cs-custos-v3-calendar .cs-custos-v3-calendar-footer button:hover{background:var(--cm-hover);}
+/* CS Dash — Custos de Marketing V1. Sem alterações globais. */
+.cs-custos-v1{--cm-red:#f7304e;--cm-text:#f0f5fb;--cm-muted:#a5c1da;--cm-line:#2a3b4c;--cm-field:#111d29;--cm-table:#152331;--cm-hover:#1c2e40;--cm-panel:linear-gradient(125deg,#182230,#101a25 88%);--cm-scheme:dark;display:flex;flex-direction:column;gap:16px;min-width:0;padding-bottom:24px;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--cm-text);container:cs-custos/inline-size;}
+html.light .cs-custos-v1,html[data-theme="light"] .cs-custos-v1{--cm-red:#d92343;--cm-text:#192b3b;--cm-muted:#4d657a;--cm-line:#cbd7e2;--cm-field:#f8fafc;--cm-table:#edf3f8;--cm-hover:#e7eff7;--cm-panel:linear-gradient(125deg,#fff,#f2f6fa 88%);--cm-scheme:light;}
+.cs-custos-v1>*{min-width:0;margin-top:0!important;margin-bottom:0!important;}
+.cs-custos-v1 .cs-custos-v1-header{position:relative;padding:14px 20px 16px 21px;border-bottom:1px solid var(--cm-line);background:linear-gradient(105deg,rgba(247,48,78,.065),rgba(91,145,199,.035) 48%,transparent 90%);}
+.cs-custos-v1 .cs-custos-v1-header::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;background:var(--cm-red);}
+.cs-custos-v1 .cs-custos-v1-header h1{font:var(--cs-type-page-font,800 clamp(29px,2.25vw,39px)/1.06 Inter,sans-serif)!important;letter-spacing:-.045em!important;color:var(--cm-text)!important;margin:0;}
+.cs-custos-v1 .cs-custos-v1-header h1 span{color:var(--cm-red);}
+.cs-custos-v1 .cs-custos-v1-header p{font:600 10px/16px Inter,sans-serif!important;letter-spacing:.13em!important;text-transform:uppercase!important;color:var(--cm-muted)!important;margin:7px 0 0;}
+.cs-custos-v1 .cs-custos-v1-card,.cs-custos-v1 .cs-custos-v1-standalone{min-width:0;padding:18px 20px!important;background:var(--cm-panel)!important;border:1px solid var(--cm-line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;}
+.cs-custos-v1 .cs-custos-v1-card{border-left:4px solid var(--cm-red)!important;}
+.cs-custos-v1 .cs-custos-v1-card::before,.cs-custos-v1 .cs-custos-v1-card::after{content:none!important;}
+.cs-custos-v1 :is(h2,h3,h4){font:var(--cs-type-section-font,700 16px/22px Inter,sans-serif)!important;letter-spacing:-.012em;color:var(--cm-text)!important;}
+.cs-custos-v1 .cs-custos-v1-form{display:grid!important;grid-template-columns:minmax(105px,.85fr) minmax(110px,1fr) minmax(160px,1.55fr) minmax(130px,1.2fr) minmax(100px,.9fr) auto;gap:12px!important;align-items:end;min-width:0;margin:14px 0 0!important;padding:14px;border:1px solid var(--cm-line);border-radius:9px;background:var(--cm-field);}
+.cs-custos-v1 .cs-custos-v1-form>*{min-width:0;margin:0!important;}
+.cs-custos-v1 .cs-custos-v1-form label{display:block;font:650 11px/16px Inter,sans-serif!important;color:var(--cm-muted)!important;margin:0 0 7px!important;}
+.cs-custos-v1 :is(input,button[role="combobox"],select){min-width:0;color-scheme:var(--cm-scheme);font:500 12px/18px Inter,sans-serif!important;color:var(--cm-text)!important;background:var(--cm-field)!important;border:1px solid var(--cm-line)!important;border-radius:7px!important;box-shadow:none!important;}
+.cs-custos-v1 .cs-custos-v1-form :is(input,button[role="combobox"],select){height:40px!important;width:100%;padding:0 10px;}
+.cs-custos-v1 input::placeholder{color:var(--cm-muted);opacity:.8;}
+.cs-custos-v1 input[type="number"]{appearance:textfield!important;-moz-appearance:textfield!important;font-variant-numeric:tabular-nums;}
+.cs-custos-v1 input[type="number"]::-webkit-inner-spin-button,.cs-custos-v1 input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+.cs-custos-v1 :is(input,select,button[role="combobox"]):focus-visible{outline:none!important;border-color:var(--cm-red)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--cm-red) 18%,transparent)!important;}
+.cs-custos-v1 button:focus-visible{outline:2px solid var(--cm-red);outline-offset:2px;}
+.cs-custos-v1 .cs-custos-v1-save{height:40px!important;min-width:100px;padding:0 16px!important;border:1px solid var(--cm-red)!important;border-radius:7px!important;background:var(--cm-red)!important;color:white!important;font:650 12px/18px Inter,sans-serif!important;box-shadow:none!important;}
+.cs-custos-v1 .cs-custos-v1-save:hover:not(:disabled){filter:brightness(1.07);}
+.cs-custos-v1 .cs-custos-v1-table{min-width:0;margin-top:22px;}
+.cs-custos-v1 .cs-custos-v1-tablehead{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin:0 0 12px;}
+.cs-custos-v1 .cs-custos-v1-tablehead h2,.cs-custos-v1 .cs-custos-v1-tablehead p{margin:0;}
+.cs-custos-v1 .cs-custos-v1-tablehead p{font:var(--cs-type-description-font,400 12px/18px Inter,sans-serif)!important;color:var(--cm-muted);}
+.cs-custos-v1 .cs-custos-v1-scroll{max-width:100%;overflow:auto;border:1px solid var(--cm-line);border-radius:9px;scrollbar-width:thin;}
+.cs-custos-v1 .cs-custos-v1-scroll table{width:100%;min-width:740px;border-collapse:collapse;}
+.cs-custos-v1 .cs-custos-v1-scroll thead{background:var(--cm-table);}
+.cs-custos-v1 .cs-custos-v1-scroll th{padding:11px 13px!important;height:auto;font:var(--cs-type-kpi-label-font,650 10.5px/15px Inter,sans-serif)!important;text-transform:uppercase;letter-spacing:.035em;color:var(--cm-muted)!important;white-space:nowrap;}
+.cs-custos-v1 .cs-custos-v1-scroll td{padding:11px 13px!important;font:400 12px/18px Inter,sans-serif!important;color:var(--cm-text)!important;font-variant-numeric:tabular-nums;vertical-align:middle;}
+.cs-custos-v1 .cs-custos-v1-scroll :is(th,td):nth-child(5){text-align:right;white-space:nowrap;font-weight:650!important;}
+.cs-custos-v1 .cs-custos-v1-scroll td:nth-child(3){font-weight:600!important;overflow-wrap:anywhere;}
+.cs-custos-v1 .cs-custos-v1-scroll td:first-child{white-space:nowrap;color:var(--cm-muted)!important;}
+.cs-custos-v1 .cs-custos-v1-scroll tr{border-bottom:1px solid var(--cm-line)!important;}
+.cs-custos-v1 .cs-custos-v1-scroll tbody tr:last-child{border-bottom:0!important;}
+.cs-custos-v1 .cs-custos-v1-scroll tbody tr:hover{background:var(--cm-hover)!important;}
+.cs-custos-v1 .cs-custos-v1-scroll td:last-child{white-space:nowrap;text-align:right;}
+.cs-custos-v1 .cs-custos-v1-scroll td:last-child button{color:var(--cm-muted);border-radius:6px;}
+.cs-custos-v1 .cs-custos-v1-scroll td:last-child button:hover{background:var(--cm-hover);color:var(--cm-text);}
+@container cs-custos (max-width:1050px){.cs-custos-v1 .cs-custos-v1-form{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@container cs-custos (max-width:660px){.cs-custos-v1 .cs-custos-v1-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;}.cs-custos-v1 .cs-custos-v1-save{width:100%;}.cs-custos-v1 .cs-custos-v1-card{padding:14px!important;}.cs-custos-v1 .cs-custos-v1-tablehead{align-items:flex-start;}}
+@container cs-custos (max-width:370px){.cs-custos-v1 .cs-custos-v1-form{grid-template-columns:minmax(0,1fr);}}
+
+/* V1.1 — custos, sem efeitos sobre outras paginas */
+.cs-custos-v1 .cs-custos-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0;}
+.cs-custos-v1 .cs-custos-heading h2{margin:0;}
+.cs-custos-v1 .cs-custos-heading svg{color:var(--cm-red);}
+.cs-custos-v1 .cs-custos-v1-standalone::before,.cs-custos-v1 .cs-custos-v1-standalone::after{content:none!important;}
+.cs-custos-v1 .cs-custos-v1-tablehead{align-items:center;}
+.cs-custos-v1 .cs-custos-v1-tablehead p{margin-top:3px;}
+.cs-custos-count{font:500 11px/16px Inter,sans-serif;color:var(--cm-muted);}
+.cs-custos-v1 .cs-custos-v1-scroll th:last-child{text-align:right;}
+.cs-custos-v1 .cs-custos-v1-scroll td:last-child>div{justify-content:flex-end;}
+.cs-custos-v1 .cs-custos-v1-scroll tr.cs-custos-editing{background:color-mix(in srgb,var(--cm-red) 9%,var(--cm-field))!important;}
+.cs-custos-v1 .cs-custos-category{display:inline-flex;align-items:center;border:1px solid var(--cm-line);border-radius:5px;padding:2px 7px;background:var(--cm-table);color:var(--cm-muted);font:650 10.5px/16px Inter,sans-serif;}
+.cs-custos-v1 .cs-custos-category[data-category="Ads"]{color:var(--cm-red);border-color:color-mix(in srgb,var(--cm-red) 30%,var(--cm-line));background:color-mix(in srgb,var(--cm-red) 8%,var(--cm-field));}
+.cs-custos-v1 .cs-custos-v3-date{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:100%;height:40px;padding:0 10px;border:1px solid var(--cm-line);border-radius:7px;background:var(--cm-field);color:var(--cm-text);font:500 12px/18px Inter,sans-serif;text-align:left;}
+.cs-custos-v1 .cs-custos-v3-date svg{flex:none;color:var(--cm-muted);}
+.cs-custos-v1 .cs-custos-v3-date[data-state="open"],.cs-custos-v1 button[role="combobox"][data-state="open"]{border-color:var(--cm-red)!important;}
+.cs-custos-v1 .cs-custos-v1-form :is(input,button[role="combobox"],.cs-custos-v3-date):focus-visible{outline:0!important;box-shadow:0 0 0 1px var(--cm-red)!important;border-color:var(--cm-red)!important;}
+.cs-custos-v3-calendar.cs-custos-v3-scope,.cs-custos-v3-select-menu.cs-custos-v3-scope{z-index:110!important;background:var(--cm-panel)!important;border:1px solid var(--cm-line)!important;color:var(--cm-text)!important;border-radius:9px!important;box-shadow:0 14px 36px rgba(0,0,0,.27);font-family:Inter,"Segoe UI",sans-serif;}
+.cs-custos-v3-select-menu.cs-custos-v3-scope{width:var(--radix-select-trigger-width);min-width:0;max-height:min(240px,var(--radix-select-content-available-height,240px));}
+.cs-custos-v3-select-menu [role="option"]{font:500 12px/18px Inter,sans-serif;min-height:34px;border-radius:5px;}
+.cs-custos-v3-select-menu [role="option"][data-highlighted]{background:var(--cm-hover);color:var(--cm-text);}
+.cs-custos-v3-select-menu [role="option"][data-state="checked"]{color:var(--cm-red);}
+.cs-custos-v1 .cs-custos-v1-scroll>div{overflow:visible!important;}
+.cs-custos-v1 .cs-custos-v1-scroll:focus-visible{outline:2px solid var(--cm-red);outline-offset:2px;}
+@container cs-custos (max-width:660px){.cs-custos-v1 .cs-custos-v1-standalone{padding:14px!important;}.cs-custos-v1 .cs-custos-v1-form :is(input,button[role="combobox"],.cs-custos-v3-date,.cs-custos-v1-save){height:44px!important;}.cs-custos-v1 .cs-custos-v1-tablehead{align-items:flex-start;}}
+@media(max-width:480px){.cs-custos-v3-calendar .cs-custos-v3-cal-day{height:35px;}}
+
+.cs-custos-v1 .cs-custos-v1-scroll td[colspan]{text-align:center!important;padding:24px!important;}
+.cs-custos-v1 .cs-custos-v1-scroll td:last-child button:hover[aria-label="Excluir gasto"]{color:var(--cm-red);}

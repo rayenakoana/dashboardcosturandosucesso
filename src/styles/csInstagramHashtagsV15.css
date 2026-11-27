@@ -1,0 +1,101 @@
+
+/* CS Dash — Instagram V15 | Hashtags mais usadas */
+
+.cs-ig26 .cs-ig26__hashtags-v15 {
+  padding: 19px 20px 21px;
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(115deg,#151B27,#0B1824);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.cs-ig26 .cs-ig26__hashtags-head-v15 {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+
+.cs-ig26 .cs-ig26__hashtags-head-v15 h2 {
+  margin: 0;
+  color: #F5F7FB;
+  font: 750 14px/1.4 Inter,system-ui,sans-serif;
+  letter-spacing: .01em;
+}
+
+.cs-ig26 .cs-ig26__hashtags-head-v15 p {
+  margin: 5px 0 0;
+  color: #9DB4C9;
+  font: 450 11.5px/1.5 Inter,system-ui,sans-serif;
+}
+
+.cs-ig26 .cs-ig26__hashtags-head-v15 > span {
+  color: #91A9BD;
+  font: 550 11px/1.5 Inter,system-ui,sans-serif;
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15 li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid rgba(126,151,182,.25);
+  border-radius: 999px;
+  background: rgba(13,24,37,.75);
+  color: #C6D6E5;
+  font: 550 11px/1.25 Inter,system-ui,sans-serif;
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15 li span {
+  overflow-wrap: anywhere;
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15 li strong {
+  color: #92AFC5;
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15
+.cs-ig26__hashtags-leader-v15 {
+  color: #F3F6FB;
+  border-color: rgba(247,48,78,.40);
+  background: rgba(247,48,78,.09);
+}
+
+.cs-ig26 .cs-ig26__hashtags-list-v15
+.cs-ig26__hashtags-leader-v15 strong {
+  color: #FF8198;
+}
+
+.cs-ig26 .cs-ig26__hashtags-empty-v15 {
+  margin: 0;
+  color: #9DB4C9;
+  font: 450 12px/1.5 Inter,system-ui,sans-serif;
+}
+
+@media (max-width: 760px) {
+  .cs-ig26 .cs-ig26__hashtags-v15 {
+    padding: 15px 12px 17px;
+  }
+}

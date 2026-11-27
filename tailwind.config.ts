@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         display: ["'Barlow Condensed'", "sans-serif"],
-        sans: ["Inter", "sans-serif"],
+        sans: ["'Poppins'", "Inter", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -49,6 +49,18 @@ export default {
         gold: {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground, 0 0% 100%))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground, 0 0% 0%))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground, 0 0% 100%))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",

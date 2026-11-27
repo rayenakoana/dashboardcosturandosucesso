@@ -1,0 +1,381 @@
+.cs-email-v75{--bg:#0d141c;--panel:#111e2b;--panel2:#142434;--text:#f4f7fb;--muted:#92acc3;--dim:#6f8ba4;--border:#273b4e;--red:#ff2e54;--blue:#78b8eb;--teal:#26c19f;--amber:#d6ad62}
+.cs-email-v75 *{box-sizing:border-box}
+.cs-email-v75{font-family:Inter,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+.cs-email-v75 button{font-family:inherit;cursor:pointer}
+.cs-email-v75 .export{padding:8px 11px;color:#bcd7ea;border:1px solid #3a5267;border-radius:8px;background:#132233;font-size:11px;font-weight:700}
+.cs-email-v75 .topline{display:flex;justify-content:space-between;align-items:end;margin:20px 0 16px;gap:15px}
+.cs-email-v75 .topline .overline{font-size:10px;letter-spacing:.095em;font-weight:750;color:#8db9d9}
+.cs-email-v75 .topline h2{font-size:23px;letter-spacing:-.045em;font-weight:760;margin:4px 0 3px}
+.cs-email-v75 .topline p{font-size:12px;line-height:18px;color:#95aec5;margin:0}
+.cs-email-v75 .topcontext{display:flex;gap:19px;align-items:center;font-size:11px;color:#a5c3d9}
+.cs-email-v75 .topcontext b{color:#e8f0f7}
+.cs-email-v75 .topcontext i{width:5px;height:5px;display:inline-block;border-radius:50%;background:var(--teal);margin-right:6px}
+.cs-email-v75 .incident{border:1px solid #30465a;border-left:4px solid var(--red);border-radius:13px;overflow:hidden;background:radial-gradient(ellipse 520px 280px at 0% 0%,#33202d7a,transparent),linear-gradient(115deg,#18212f 2%,#122030 48%,#0f1d2b 100%)}
+.cs-email-v75 .incidentmain{display:grid;grid-template-columns:1.14fr 0.9fr;min-height:318px}
+.cs-email-v75 .incidentintro{padding:27px 29px 20px;border-right:1px solid #304254}
+.cs-email-v75 .eyebrow{display:flex;align-items:center;gap:8px;color:#ffa0b2;font-size:10px;letter-spacing:.09em;font-weight:750}
+.cs-email-v75 .eyebrow .dot{width:6px;height:6px;background:var(--red);border-radius:50%}
+.cs-email-v75 .incidentintro h3{font-size:24px;line-height:1.18;letter-spacing:-.035em;max-width:600px;margin:11px 0 9px;font-weight:740}
+.cs-email-v75 .name{display:flex;align-items:center;gap:9px;font-size:11.5px;color:#99b5cf}
+.cs-email-v75 .name strong{font-weight:750;color:#d7e8f4}
+.cs-email-v75 .name .pill{background:#1a2c3d;border:1px solid #30485a;padding:3px 7px;border-radius:4px;font-size:10px;color:#95c7ee}
+.cs-email-v75 .metrics{display:flex;gap:34px;align-items:end;margin-top:29px}
+.cs-email-v75 .metric{padding-right:26px;border-right:1px solid #31485c;min-width:0}
+.cs-email-v75 .metric:last-child{border:0;padding:0}
+.cs-email-v75 .metric label{display:block;text-transform:uppercase;letter-spacing:.075em;color:#8fb3d0;font-size:9.5px;font-weight:700}
+.cs-email-v75 .metric strong{font-size:37px;line-height:1.2;letter-spacing:-.055em;font-weight:760;display:block;margin:5px 0 2px;font-variant-numeric:tabular-nums}
+.cs-email-v75 .metric.big strong{color:#fff;font-size:51px;line-height:1.09}
+.cs-email-v75 .metric span{font-size:10.5px;color:#9ab4c9;white-space:nowrap}
+.cs-email-v75 .metric strong.down{color:#ff405f}
+.cs-email-v75 .incidentbottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;padding-top:15px;border-top:1px solid #344659}
+.cs-email-v75 .incidentbottom p{margin:0;max-width:535px;line-height:17px;font-size:11px;color:#c0d3e4}
+.cs-email-v75 .link{border:1px solid #41617d;border-radius:7px;padding:8px 11px;background:#172b3e;font-weight:700;font-size:11px;color:#e5f4ff;white-space:nowrap}
+.cs-email-v75 .history{padding:25px 26px 19px;background:linear-gradient(135deg,#142336,#0e1b28)}
+.cs-email-v75 .history h3{font-size:15px;line-height:22px;margin:4px 0;font-weight:760}
+.cs-email-v75 .history .description{color:#88a8c0;font-size:11px;margin:3px 0 24px}
+.cs-email-v75 .historyhead{display:flex;justify-content:space-between;align-items:center}
+.cs-email-v75 .historyhead .axis{color:#819fb8;font-size:10px}
+.cs-email-v75 .histrow{display:grid;grid-template-columns:155px 1fr 52px;gap:10px;align-items:center;height:43px}
+.cs-email-v75 .histrow .label{color:#c6d9e9;font-weight:650;font-size:11px;white-space:nowrap}
+.cs-email-v75 .histrow .label small{font-size:9px;color:#849fb6;display:block;margin-top:2px;font-weight:500}
+.cs-email-v75 .track{height:20px;position:relative;background:repeating-linear-gradient(90deg,transparent,transparent calc(25% - 1px),rgba(95,128,154,.14) calc(25% - 1px),rgba(95,128,154,.14) 25%);border-bottom:1px solid #2d4255}
+.cs-email-v75 .track::before{content:"";position:absolute;left:var(--ref);width:1px;height:100%;background:repeating-linear-gradient(180deg,#ae956b 0 4px,transparent 4px 7px);opacity:.9}
+.cs-email-v75 .point{position:absolute;top:7px;left:var(--x);width:9px;height:9px;background:#79b9ec;border:1px solid #b1deff;border-radius:50%;transform:translateX(-50%)}
+.cs-email-v75 .point.last{background:#ff315a;border:3px solid #ffb1bd;box-shadow:0 0 0 4px #e63a5633;width:13px;height:13px;top:5px}
+.cs-email-v75 .histrow .value{text-align:right;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;color:#eaf3fc}
+.cs-email-v75 .histrow.iscurrent .value{color:#ff5774}
+.cs-email-v75 .histnote{border-top:1px solid #34495a;margin-top:15px;padding-top:12px;font-size:10.5px;line-height:17px;color:#9fb9ce}
+.cs-email-v75 .histnote strong{color:#e8bb7c}
+.cs-email-v75 .checkline{display:grid;grid-template-columns:220px repeat(3,1fr);border-top:1px solid #324657;background:#101f2e;align-items:stretch}
+.cs-email-v75 .checkline>div{border-right:1px solid #2b4357;padding:15px 17px;min-width:0}
+.cs-email-v75 .checkline>div:last-child{border:0}
+.cs-email-v75 .checktitle{font-size:10px;font-weight:750;letter-spacing:.08em;color:#7daccc}
+.cs-email-v75 .checktitle b{display:block;margin-top:4px;font-size:12px;letter-spacing:-.01em;color:#f4f7fb}
+.cs-email-v75 .checkitem{display:flex;align-items:start;gap:9px}
+.cs-email-v75 .checknum{font-weight:780;color:#ff4568;font-size:12px}
+.cs-email-v75 .checkitem strong{display:block;font-size:11px;color:#e0edf7}
+.cs-email-v75 .checkitem p{margin:4px 0 0;color:#9bb6cd;font-size:10px;line-height:16px}
+.cs-email-v75 .chapter{display:flex;gap:10px;align-items:center;margin:21px 0 12px}
+.cs-email-v75 .chapter .num{color:#fd4366;font-size:10px;letter-spacing:.06em;font-weight:800}
+.cs-email-v75 .chapter h3{font-size:16px;line-height:22px;margin:0;font-weight:760}
+.cs-email-v75 .chapter .sublabel{margin-left:auto;color:#8cabbe;font-size:11px}
+.cs-email-v75 .lower{display:grid;grid-template-columns:1.12fr .88fr;gap:14px}
+.cs-email-v75 .analysis{min-width:0;border:1px solid var(--border);border-radius:12px;background:linear-gradient(125deg,#142434,#101e2c);padding:18px 22px 16px}
+.cs-email-v75 .analysishead{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.cs-email-v75 .analysis h3{font-size:15px;line-height:21px;margin:0;font-weight:730}
+.cs-email-v75 .analysis p{font-size:11px;line-height:16px;color:#8eacc4;margin:4px 0 0}
+.cs-email-v75 .foot-tag{font-size:10px;color:#9ebbd0;border:1px solid #354c5e;background:#182b3c;padding:5px 7px;border-radius:6px;white-space:nowrap}
+.cs-email-v75 .barlist{margin-top:16px;display:grid;gap:9px}
+.cs-email-v75 .barrow{display:grid;grid-template-columns:178px 1fr 70px;align-items:center;gap:12px}
+.cs-email-v75 .barrow .barlabel{font-size:11px;color:#d6e8f6;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-email-v75 .barrow .barlabel small{display:block;font-size:9.5px;font-weight:400;color:#87a6bd;margin-top:2px}
+.cs-email-v75 .bar{height:7px;background:#2b4256;border-radius:8px;overflow:hidden}
+.cs-email-v75 .bar i{display:block;width:var(--w);height:100%;background:#7db8e9;border-radius:8px}
+.cs-email-v75 .barrow.iscurrent .bar i{background:#ff3c65}
+.cs-email-v75 .barrow strong{font-size:11px;text-align:right;color:#e9f3fc;font-variant-numeric:tabular-nums}
+.cs-email-v75 .mutedfoot{font-size:10px;color:#93aec4;margin:13px 0 0;border-top:1px solid #30475b;padding-top:12px;line-height:16px}
+.cs-email-v75 .coverage{display:flex;align-items:center;gap:17px;margin-top:21px;padding-bottom:17px;border-bottom:1px solid #2b4054}
+.cs-email-v75 .bigcount{font-size:42px;line-height:1;font-weight:780;letter-spacing:-.055em;color:#f1f7fd}
+.cs-email-v75 .bigcount small{font-size:20px;color:#86a6be}
+.cs-email-v75 .coverdesc b{display:block;font-size:12px;color:#e4f0fa}
+.cs-email-v75 .coverdesc p{margin-top:3px}
+.cs-email-v75 .minirow{display:flex;justify-content:space-between;gap:10px;color:#bcd2e4;font-size:11px;padding:6px 0}
+.cs-email-v75 .minirow strong{color:#e6f3ff}
+.cs-email-v75 .actionrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:11px;border-top:1px solid #30475a}
+.cs-email-v75 .actionrow span{font-size:10px;color:#8ca9c0}
+.cs-email-v75 .actionrow a{font-size:11px;color:#ff647d;font-weight:720;text-decoration:none;white-space:nowrap}
+.cs-email-v75 .footer{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:13px;color:#8eaac1;font-size:10px;padding-bottom:6px}
+.cs-email-v75 .footer strong{color:#c9dbe8;font-weight:700}
+.cs-email-v75 .footer span{max-width:73%;line-height:17px}
+.cs-email-v75 .footer a{border:1px solid #304b63;border-radius:8px;padding:8px 10px;color:#b9d8f0;text-decoration:none;font-size:11px;font-weight:700}
+@media(max-width:1100px){
+.cs-email-v75 .incidentmain{grid-template-columns:1fr}
+.cs-email-v75 .incidentintro{border-right:0;border-bottom:1px solid #304457}
+.cs-email-v75 .checkline{grid-template-columns:1fr 1fr}
+.cs-email-v75 .lower{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+.cs-email-v75 .topline{align-items:start;flex-direction:column}
+.cs-email-v75 .incidentintro, .cs-email-v75 .history{padding:19px}
+.cs-email-v75 .incidentintro h3{font-size:20px}
+.cs-email-v75 .metrics{gap:12px;flex-wrap:wrap}
+.cs-email-v75 .metric.big strong{font-size:42px}
+.cs-email-v75 .metric{padding-right:12px}
+.cs-email-v75 .metric strong{font-size:26px}
+.cs-email-v75 .history .histrow{grid-template-columns:120px 1fr 44px}
+.cs-email-v75 .checkline{grid-template-columns:1fr}
+.cs-email-v75 .checkline>div{border-right:0;border-bottom:1px solid #2c4053}
+.cs-email-v75 .barrow{grid-template-columns:135px 1fr 54px;gap:8px}
+.cs-email-v75 .topcontext{flex-wrap:wrap}
+}
+.cs-email-v75 .analysis h3, .cs-email-v75 .history h3{font-size:16px;line-height:22px;font-weight:700}
+.cs-email-v75 .analysis p, .cs-email-v75 .history .description{font-size:12px;line-height:18px}
+.cs-email-v75 .analysis{display:flex;flex-direction:column}
+.cs-email-v75 .bar{height:6px;background:#2a3d4f}
+.cs-email-v75 .barrow.iscurrent .bar i{background:#7db8e9}
+.cs-email-v75 .barrow strong, .cs-email-v75 .barrow .barlabel{font-size:12px}
+.cs-email-v75 .barrow .barlabel small{font-size:10px}
+.cs-email-v75 .mutedfoot{font-size:11px;line-height:17px;margin-top:auto;padding-top:12px}
+.cs-email-v75 .barlist{margin-bottom:14px}
+.cs-email-v75 .mutedfoot strong{color:#c3d8e9}
+.cs-email-v75 .coverage{margin-top:23px;gap:19px;padding-bottom:15px}
+.cs-email-v75 .bigcount{font-variant-numeric:tabular-nums;font-size:46px}
+.cs-email-v75 .coverdesc b{font-size:13px}
+.cs-email-v75 .coverage-detail{padding:14px 0;color:#bed2e3;font-size:12px}
+.cs-email-v75 .coverage-detail b{font-weight:650;color:#e5eff7}
+.cs-email-v75 .coverage-detail p{margin:4px 0 0}
+.cs-email-v75 .actionrow{margin-top:auto}
+.cs-email-v75 .actionrow a{font-size:12px}
+.cs-email-v75 .history .track{background:repeating-linear-gradient(90deg,transparent,transparent calc(25% - 1px),rgba(95,128,154,.13) calc(25% - 1px),rgba(95,128,154,.13) 25%)}
+.cs-email-v75 .histrow .value{font-size:13px}
+.cs-email-v75 .checkitem strong{font-size:12px}
+.cs-email-v75 .checkitem p{font-size:11px;line-height:17px}
+.cs-email-v75 .footer{font-size:11px}
+.cs-email-v75 .topcontext i{background:#819fb8}
+@media(max-width:640px){
+.cs-email-v75 .barrow .barlabel, .cs-email-v75 .barrow strong{font-size:11px}
+.cs-email-v75 .bigcount{font-size:40px}
+.cs-email-v75 .actionrow{margin-top:8px}
+.cs-email-v75 .name{flex-wrap:wrap}
+.cs-email-v75 .footer{align-items:flex-start}
+.cs-email-v75 .footer a{white-space:nowrap}
+}
+.cs-email-v75 .barlist{gap:12px;margin-top:19px;margin-bottom:15px}
+.cs-email-v75 .barrow{grid-template-columns:178px minmax(0,1fr) 70px}
+.cs-email-v75 .bar{position:relative;height:10px;overflow:hidden;border-radius:3px;background:linear-gradient(180deg,#101c28,#26394a);box-shadow:inset 0 1px 3px #080f1990,inset 0 0 0 1px #4e697f35}
+.cs-email-v75 .bar i, .cs-email-v75 .barrow.iscurrent .bar i{position:relative;display:block;min-width:0;height:100%;border-radius:3px;background:linear-gradient(180deg,#a1cceb 0%,#6ea9d3 36%,#4d85b2 100%);box-shadow:inset 0 1px 0 #d4edff55,inset 0 -1px 0 #213f5c65}
+.cs-email-v75 .bar::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.333% - .5px),#101e2c66 calc(33.333% - .5px),#101e2c66 calc(33.333% + .5px),transparent calc(33.333% + .5px),transparent calc(66.667% - .5px),#101e2c66 calc(66.667% - .5px),#101e2c66 calc(66.667% + .5px),transparent calc(66.667% + .5px));}
+.cs-email-v75 .baraxis{display:grid;grid-template-columns:178px minmax(0,1fr) 70px;gap:12px;margin-top:-4px}
+.cs-email-v75 .baraxis .ticks{display:flex;justify-content:space-between;color:#8da9bf;font-size:10px;line-height:14px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){
+.cs-email-v75 .barrow, .cs-email-v75 .baraxis{grid-template-columns:112px minmax(0,1fr) 50px;gap:8px}
+.cs-email-v75 .barlist{gap:10px}
+.cs-email-v75 .bar{height:8px}
+.cs-email-v75 .baraxis .ticks{font-size:9px}
+}
+/* V7.5 — adaptação funcional e tipografia isolada */
+.cs-email-v75 {width:100%;min-width:0;background:transparent;font:400 12px/18px Inter,"Segoe UI",system-ui,sans-serif;color:var(--text);container-type:inline-size;}
+.cs-email-v75 .topline{margin:4px 0 16px;}
+.cs-email-v75 .topline h2{font:700 22px/28px Inter,"Segoe UI",system-ui,sans-serif!important;letter-spacing:-.035em;}
+.cs-email-v75 .incidentintro h3{font:750 23px/29px Inter,"Segoe UI",system-ui,sans-serif!important;overflow-wrap:anywhere;}
+.cs-email-v75 .history h3,.cs-email-v75 .analysis h3,.cs-email-v75 .chapter h3{font:700 16px/22px Inter,"Segoe UI",system-ui,sans-serif!important;}
+.cs-email-v75 .incidentmain{grid-template-columns:minmax(0,1.14fr) minmax(0,.9fr);min-height:0;}
+.cs-email-v75 .incidentintro,.cs-email-v75 .history{min-width:0;}
+.cs-email-v75 .metrics{display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:14px;align-items:start;}
+.cs-email-v75 .metric{padding-right:12px;}
+.cs-email-v75 .metric .metriclabel{display:block;white-space:normal;text-transform:uppercase;letter-spacing:.05em;color:#8fb3d0;font-size:10px;font-weight:650;line-height:14px;}
+.cs-email-v75 .metric strong{font:750 clamp(22px,2vw,37px)/1.2 Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap;}
+.cs-email-v75 .metric.big strong{font-size:clamp(30px,3vw,49px);}
+.cs-email-v75 .metric span:not(.metriclabel){white-space:normal;display:inline;}
+.cs-email-v75 .metric strong .pp{font-size:14px;color:inherit;letter-spacing:0;}
+.cs-email-v75 .incidentbottom p strong{color:#f4f7fc;}
+.cs-email-v75 .link,.cs-email-v75 .export,.cs-email-v75 .actionrow button{display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+.cs-email-v75 .actionrow button{font:700 12px/18px Inter,"Segoe UI",system-ui,sans-serif;color:#ff647d;background:none;border:0;padding:5px 0;text-align:right;}
+.cs-email-v75 button:focus-visible,.cs-email-v75 summary:focus-visible{outline:2px solid #82bcf0;outline-offset:3px;}
+.cs-email-v75 button:hover:not(:disabled){filter:brightness(1.17);}
+.cs-email-v75 button:disabled{opacity:.45;cursor:not-allowed;}
+.cs-email-v75 .campaign-label{display:block;min-width:0;text-align:left;background:none;border:0;padding:0;font-family:inherit;overflow:hidden;}
+.cs-email-v75 .campaign-label>span,.cs-email-v75 .campaign-label>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cs-email-v75 .historyhead{font-size:10px;color:#a9c7d8;}
+.cs-email-v75 .history-eyebrow{color:#8db6d4;}
+.cs-email-v75 .track.no-ref::before{display:none;}
+.cs-email-v75 .track{margin:0 6px;}
+.cs-email-v75 .histrow{grid-template-columns:minmax(95px,155px) minmax(50px,1fr) 52px;}
+.cs-email-v75 .barrow,.cs-email-v75 .baraxis{grid-template-columns:minmax(105px,178px) minmax(45px,1fr) 70px;}
+.cs-email-v75 .bar i{min-width:0;}
+.cs-email-v75 .empty{padding:25px;color:var(--muted);}
+.cs-email-v75 .method{margin-top:8px;color:var(--muted);font-size:11px;border-top:1px solid var(--border);padding:8px 0;}
+.cs-email-v75 .method summary{cursor:pointer;}
+.cs-email-v75 .method p{max-width:90ch;line-height:18px;}
+@container (max-width:1100px){.cs-email-v75 .incidentmain,.cs-email-v75 .lower{grid-template-columns:1fr;}.cs-email-v75 .incidentintro{border-right:0;border-bottom:1px solid #304457;}.cs-email-v75 .checkline{grid-template-columns:1fr 1fr;}}
+@container (max-width:640px){.cs-email-v75 .topline{align-items:start;flex-direction:column}.cs-email-v75 .topcontext{flex-wrap:wrap;gap:8px}.cs-email-v75 .incidentintro,.cs-email-v75 .history,.cs-email-v75 .analysis{padding:16px}.cs-email-v75 .incidentintro h3{font-size:20px!important;line-height:25px!important;}.cs-email-v75 .metrics{grid-template-columns:1fr 1fr;gap:10px}.cs-email-v75 .metric:last-child{grid-column:1/-1;border-top:1px solid #31485c;padding-top:10px;}.cs-email-v75 .metric:nth-child(2){border-right:0}.cs-email-v75 .metric strong{font-size:28px;}.cs-email-v75 .metric.big strong{font-size:35px;}.cs-email-v75 .incidentbottom,.cs-email-v75 .footer{align-items:start;flex-direction:column}.cs-email-v75 .checkline{grid-template-columns:1fr;}.cs-email-v75 .checkline>div{border-right:0;border-bottom:1px solid #2c4053;}.cs-email-v75 .barrow,.cs-email-v75 .baraxis{grid-template-columns:minmax(75px,112px) minmax(55px,1fr) 55px;gap:8px;}.cs-email-v75 .baraxis .ticks{font-size:9px;}.cs-email-v75 .history .histrow{grid-template-columns:minmax(75px,112px) minmax(50px,1fr) 44px;gap:5px}.cs-email-v75 .chapter .sublabel{display:none;}.cs-email-v75 .footer span{max-width:none;}.cs-email-v75 .actionrow{flex-wrap:wrap;}.cs-email-v75 .bar{height:8px;}}
+
+/* CS_DASH_EMAIL_DIAGNOSTICO_V76_BEGIN
+   Identidade compartilhada: escala de módulos da Visão Geral (index.css)
+   e paleta/superfícies do E-mail Executivo. Escopo local; gráficos intactos. */
+.cs-email-v75 {
+  --text:#F0F5FB;
+  --muted:#9aaec7;
+  --dim:#91aec8;
+  --border:rgba(120,147,178,.25);
+  --red:#f7304e;
+  --blue:#74b3fa;
+  --diag-description:#BECBDD;
+  --diag-font:Inter,"Segoe UI",system-ui,sans-serif;
+  font:var(--cs-type-description-font,400 12px/18px Inter,"Segoe UI",system-ui,sans-serif);
+  color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+/* A aba não é uma nova página: o H1 E-mail permanece intocado. */
+.cs-email-v75 .topline h2,
+.cs-email-v75 .incidentintro h3,
+.cs-email-v75 .history h3,
+.cs-email-v75 .chapter h3,
+.cs-email-v75 .analysis h3 {
+  font:var(--cs-type-section-font,700 16px/22px Inter,"Segoe UI",system-ui,sans-serif)!important;
+  letter-spacing:-.012em!important;
+  color:var(--text)!important;
+  text-transform:none!important;
+}
+/* .overline também é uma utility Tailwind: não herdar o traço decorativo. */
+.cs-email-v75 .topline .overline {
+  text-decoration:none!important;
+  border-top:0;
+}
+.cs-email-v75 .topline .overline,
+.cs-email-v75 .eyebrow,
+.cs-email-v75 .metric .metriclabel,
+.cs-email-v75 .checktitle,
+.cs-email-v75 .chapter .num {
+  font:var(--cs-type-kpi-label-font,650 10.5px/15px Inter,"Segoe UI",system-ui,sans-serif);
+  letter-spacing:.045em;
+  color:#b4c8df;
+}
+.cs-email-v75 .incidentintro .eyebrow {color:#ff6883;}
+.cs-email-v75 .chapter .num,.cs-email-v75 .checknum {color:var(--red);}
+.cs-email-v75 .topline p,
+.cs-email-v75 .history .description,
+.cs-email-v75 .analysis p,
+.cs-email-v75 .incidentbottom p,
+.cs-email-v75 .checkitem p,
+.cs-email-v75 .coverage-detail p,
+.cs-email-v75 .method p {
+  font:var(--cs-type-description-font,400 12px/18px Inter,"Segoe UI",system-ui,sans-serif);
+  letter-spacing:0;
+  color:var(--diag-description);
+}
+.cs-email-v75 .checkitem strong,
+.cs-email-v75 .checktitle b,
+.cs-email-v75 .coverdesc b,
+.cs-email-v75 .coverage-detail b {
+  font:var(--cs-type-insight-font,750 12.5px/16.25px Inter,"Segoe UI",system-ui,sans-serif);
+  letter-spacing:0;
+  color:var(--text);
+}
+.cs-email-v75 .metric strong {
+  font:750 clamp(24px,1.8vw,29px)/1.12 var(--diag-font);
+  letter-spacing:-.043em;
+  color:#f9fbfe;
+}
+.cs-email-v75 .metric.big strong,.cs-email-v75 .bigcount {
+  font:750 clamp(26px,2.07vw,33px)/1.12 var(--diag-font);
+  letter-spacing:-.043em;
+  color:#f9fbfe;
+}
+.cs-email-v75 .metric strong.down {color:var(--red);}
+.cs-email-v75 .metric strong .pp {font:650 12px/18px var(--diag-font);color:inherit;}
+.cs-email-v75 .bigcount small {font:650 16px/22px var(--diag-font);color:#91aec8;}
+.cs-email-v75 .metric span:not(.metriclabel):not(.pp),
+.cs-email-v75 .name,
+.cs-email-v75 .topcontext,
+.cs-email-v75 .histrow .label small,
+.cs-email-v75 .barrow .barlabel small,
+.cs-email-v75 .chapter .sublabel,
+.cs-email-v75 .histnote,
+.cs-email-v75 .mutedfoot,
+.cs-email-v75 .footer,
+.cs-email-v75 .method,
+.cs-email-v75 .actionrow span {
+  font:400 11px/16px var(--diag-font);
+  color:#9aaec7;
+}
+.cs-email-v75 .histrow .label,.cs-email-v75 .barrow .barlabel {font:650 12px/18px var(--diag-font);color:var(--text);}
+.cs-email-v75 .histrow .value,.cs-email-v75 .barrow strong {font:700 12px/18px var(--diag-font);color:var(--text);}
+.cs-email-v75 .histrow.iscurrent .value {color:#ff5774;}
+.cs-email-v75 .historyhead,.cs-email-v75 .historyhead .axis,.cs-email-v75 .baraxis .ticks {font:400 10.5px/15px var(--diag-font);color:#9aaec7;}
+.cs-email-v75 .histnote strong {color:#e6b34d;}
+/* Mesmas superfícies da Visão Geral de E-mail, sem acentos duplicados. */
+.cs-email-v75 .incident {border-color:var(--border);border-left:4px solid var(--red);border-radius:12px;background:linear-gradient(110deg,rgba(247,48,78,.06),rgba(27,38,53,.88) 44%,rgba(13,24,35,.95));}
+.cs-email-v75 .history,.cs-email-v75 .analysis {background:linear-gradient(142deg,rgba(23,35,50,.97),rgba(12,24,36,.99));}
+.cs-email-v75 .checkline {background:#111d29;}
+.cs-email-v75 .incidentintro,.cs-email-v75 .checkline,.cs-email-v75 .checkline>div,.cs-email-v75 .metric,.cs-email-v75 .incidentbottom,.cs-email-v75 .histnote,.cs-email-v75 .mutedfoot,.cs-email-v75 .coverage,.cs-email-v75 .actionrow,.cs-email-v75 .method {border-color:rgba(128,155,186,.18);}
+.cs-email-v75 .link,.cs-email-v75 .export {border:1px solid var(--border);border-radius:8px;background:#131f2b;color:#e6f1fd;font:650 12px/16px var(--diag-font);padding:9px 12px;}
+.cs-email-v75 .actionrow button {font:650 12px/18px var(--diag-font);color:#ff6883;}
+.cs-email-v75 .link:hover:not(:disabled),.cs-email-v75 .export:hover:not(:disabled){border-color:var(--red);}
+/* Somente tipografia e identidade. Nenhuma regra para preenchimento/trilho/pontos. */
+@media(max-width:640px){
+  .cs-email-v75 .topline h2,.cs-email-v75 .incidentintro h3,.cs-email-v75 .history h3,.cs-email-v75 .chapter h3,.cs-email-v75 .analysis h3 {font-size:15px!important;line-height:21px!important;}
+}
+@container(max-width:640px){
+  .cs-email-v75 .topline h2,.cs-email-v75 .incidentintro h3,.cs-email-v75 .history h3,.cs-email-v75 .chapter h3,.cs-email-v75 .analysis h3 {font-size:15px!important;line-height:21px!important;}
+  .cs-email-v75 .metric strong{font-size:24px;}
+  .cs-email-v75 .metric.big strong,.cs-email-v75 .bigcount{font-size:28px;}
+  .cs-email-v75 .histrow .label,.cs-email-v75 .barrow .barlabel{font-size:11px;line-height:16px;}
+  .cs-email-v75 .baraxis .ticks{font-size:9px;}
+}
+/* CS_DASH_EMAIL_DIAGNOSTICO_V76_END */
+
+/* CS_DASH_EMAIL_DIAGNOSTICO_V78_BEGIN
+   Acento estrutural seletivo e escala comum de destinatários. */
+.cs-email-v75 .lower > section.analysis:first-child {
+  border-left:4px solid var(--red);
+  border-radius:12px;
+}
+/* O preenchimento acetinado e sua largura --w permanecem os da V7.5. */
+.cs-email-v75 .lower > section.analysis:first-child .bar::after {
+  /* Dois cortes iguais; a posição é sempre relativa à largura total do trilho. */
+  background:linear-gradient(90deg,
+    transparent calc(100% / 3 - 1px), #345169 calc(100% / 3 - 1px),
+    #345169 calc(100% / 3 + 1px), transparent calc(100% / 3 + 1px),
+    transparent calc(200% / 3 - 1px), #345169 calc(200% / 3 - 1px),
+    #345169 calc(200% / 3 + 1px), transparent calc(200% / 3 + 1px));
+}
+/* Marcações no eixo nos mesmos pontos matemáticos dos cortes no trilho. */
+.cs-email-v75 .lower > section.analysis:first-child .baraxis {
+  margin-top:0;
+}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks {
+  display:block;
+  position:relative;
+  height:23px;
+  border-top:1px solid #345169;
+  color:var(--diag-description,#BECBDD);
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span {
+  position:absolute;
+  top:0;
+  padding-top:8px;
+  transform:translateX(-50%);
+}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span::before {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:-1px;
+  width:1px;
+  transform:translateX(-50%);
+  height:6px;
+  background:#7898b1;
+}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:nth-child(1) {left:0;transform:translateX(-50%);}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:nth-child(2) {left:33.333333%;}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:nth-child(3) {left:66.666667%;}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:nth-child(4) {left:100%;right:auto;transform:translateX(-50%);}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:first-child::before {left:50%;}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:last-child::before {left:50%;right:auto;}
+/* Uma única malha para nomes, barras, volumes e eixo. */
+.cs-email-v75 .lower > section.analysis:first-child .barlist {gap:10px; margin-top:16px; margin-bottom:12px;}
+.cs-email-v75 .lower > section.analysis:first-child .barrow, .cs-email-v75 .lower > section.analysis:first-child .baraxis {grid-template-columns:minmax(105px,178px) minmax(0,1fr) 70px;gap:12px;}
+.cs-email-v75 .lower > section.analysis:first-child .barrow {min-height:38px;}
+.cs-email-v75 .lower > section.analysis:first-child .barrow strong {white-space:nowrap;}
+.cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks {font-weight:650;line-height:15px;}
+@media(max-width:640px) {
+  .cs-email-v75 .lower > section.analysis:first-child .barrow, .cs-email-v75 .lower > section.analysis:first-child .baraxis {grid-template-columns:minmax(65px,100px) minmax(0,1fr) 52px;gap:8px;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks {font-size:9px;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:first-child {transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:last-child {left:auto;right:0;transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:first-child::before {left:0;transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:last-child::before {left:auto;right:0;transform:none;}
+}
+@container(max-width:640px) {
+  .cs-email-v75 .lower > section.analysis:first-child .barrow, .cs-email-v75 .lower > section.analysis:first-child .baraxis {grid-template-columns:minmax(65px,100px) minmax(0,1fr) 52px;gap:8px;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks {font-size:9px;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:first-child {transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:last-child {left:auto;right:0;transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:first-child::before {left:0;transform:none;}
+  .cs-email-v75 .lower > section.analysis:first-child .baraxis .ticks > span:last-child::before {left:auto;right:0;transform:none;}
+}
+/* CS_DASH_EMAIL_DIAGNOSTICO_V78_END */

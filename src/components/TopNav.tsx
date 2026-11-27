@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, Radio, Maximize, Minimize, GitMerge,
-  Sun, Moon, Map, LogIn, LogOut, ShieldCheck,
+  Sun, Moon, LogIn, LogOut, ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
@@ -11,7 +11,6 @@ import { useAuth } from "@/contexts/AuthContext";
 const publicItems = [
   { title: "Dashboard",   url: "/",           icon: BarChart3 },
   { title: "Funil XPTO",  url: "/funil-xpto", icon: GitMerge },
-  { title: "Mapa",        url: "/mapa",        icon: Map },
   { title: "Live",        url: "/live",        icon: Radio },
 ];
 

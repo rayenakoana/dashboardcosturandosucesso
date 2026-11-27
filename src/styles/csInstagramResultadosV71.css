@@ -1,0 +1,56 @@
+/* CS DASH — INSTAGRAM V7.1
+   Acabamento executivo dos indicadores.
+*/
+
+.cs-ig26__summary--v7
+.cs-ig26__kpi:first-child
+.cs-ig26__kpi-bottom {
+  grid-template-columns:
+    minmax(0,1.2fr)
+    minmax(0,.8fr);
+  gap: 6px;
+}
+
+.cs-ig26__summary--v7
+.cs-ig26__kpi:first-child
+.cs-ig26__kpi-variation > span {
+  font-size: clamp(12px,.86vw,14px);
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+
+.cs-ig26__summary--v7
+.cs-ig26__spark-v7 small {
+  color: #A5B8C9;
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.cs-ig26__summary--v7
+.cs-ig26__kpi-variation small {
+  color: #A6BACD;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.cs-ig26__summary--v7
+.cs-ig26__kpi .cs-ig26__kpi-bottom {
+  min-height: 85px;
+  align-items: end;
+}
+
+@media (max-width: 1250px) {
+  .cs-ig26__summary--v7
+  .cs-ig26__kpi:first-child
+  .cs-ig26__kpi-bottom {
+    grid-template-columns:
+      minmax(0,1fr)
+      minmax(0,1fr);
+  }
+
+  .cs-ig26__summary--v7
+  .cs-ig26__kpi:first-child
+  .cs-ig26__kpi-variation > span {
+    white-space: normal;
+  }
+}

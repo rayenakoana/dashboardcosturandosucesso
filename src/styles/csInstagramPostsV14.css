@@ -1,0 +1,424 @@
+/*
+ CS DASH — INSTAGRAM POSTS V14
+ Referencia: Visao Geral aprovada
+ Fonte Inter / Glass Sutil
+ Iluminacao azul original V32
+ Somente aparencia. Nenhum dado alterado.
+*/
+
+/* PAINEL EXTERNO */
+
+.cs-ig26 .cs-ig26__posts {
+  position: relative;
+  padding: 19px 20px 20px;
+
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(
+      115deg,
+      #151B27,
+      #0B1824
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 6px 22px rgba(0,0,0,.10);
+}
+
+/* CABECALHO E FILTROS */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 17px;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__panel-heading h2 {
+  margin: 0;
+  color: #F5F7FB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: .01em;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+  max-width: 100%;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters .cs-ig26__search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 250px;
+  min-height: 39px;
+  padding: 0 12px;
+
+  border: 1px solid rgba(126,151,182,.28);
+  border-radius: 8px;
+  background: rgba(13,24,37,.85);
+  color: #9EB5C9;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #F5F7FB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__search input::placeholder {
+  color: #8AA2B7;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters select,
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters > button {
+  min-height: 39px;
+  padding: 8px 12px;
+
+  border: 1px solid rgba(126,151,182,.28);
+  border-radius: 8px;
+  background: rgba(13,24,37,.85);
+  color: #E1EAF3;
+
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters select:disabled {
+  color: #657D90;
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters select:focus-visible,
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-filters button:focus-visible,
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__search:focus-within {
+  outline: 2px solid #F7304E;
+  outline-offset: 2px;
+}
+
+/* AREA DE TABELA */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(126,151,182,.15);
+  border-radius: 9px;
+  scrollbar-color: #34485C transparent;
+}
+
+.cs-ig26 .cs-ig26__posts table {
+  width: 100%;
+  min-width: 1230px;
+  border-collapse: collapse;
+  font-family: Inter,system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* CABECALHO DA TABELA */
+
+.cs-ig26 .cs-ig26__posts
+thead th {
+  height: 46px;
+  padding: 12px 11px;
+
+  background: #10212F;
+  border-bottom: 1px solid rgba(126,151,182,.22);
+
+  color: #97B5CA;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* LINHAS */
+
+.cs-ig26 .cs-ig26__posts
+tbody tr {
+  background: rgba(8,22,32,.55);
+  transition: background .16s ease;
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody tr:nth-child(even) {
+  background: rgba(16,30,42,.49);
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody tr:hover {
+  background: rgba(47,72,94,.28);
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody td {
+  height: 62px;
+  padding: 10px 11px;
+
+  border-bottom: 1px solid rgba(126,151,182,.13);
+
+  color: #D7E5EF;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* COLUNAS NUMERICAS */
+
+.cs-ig26 .cs-ig26__posts
+thead th:nth-child(6),
+.cs-ig26 .cs-ig26__posts
+thead th:nth-child(7),
+.cs-ig26 .cs-ig26__posts
+thead th:nth-child(8),
+
+.cs-ig26 .cs-ig26__posts
+tbody td:nth-child(6),
+.cs-ig26 .cs-ig26__posts
+tbody td:nth-child(7),
+.cs-ig26 .cs-ig26__posts
+tbody td:nth-child(8) {
+  text-align: right;
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody td:first-child {
+  white-space: nowrap;
+  color: #A8C4D9;
+}
+
+/* CAMPOS INDISPONIVEIS */
+
+.cs-ig26 .cs-ig26__posts
+tbody td.cs-ig26__na {
+  color: #657F91;
+}
+
+/* IDENTIFICACAO DE FORMATO */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__kind {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 4px 8px;
+
+  border: 1px solid rgba(247,48,78,.26);
+  border-radius: 5px;
+  background: rgba(247,48,78,.14);
+
+  color: #FFB5C2;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* CAPAS DAS PUBLICACOES */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__caption > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__caption .cs-ig26__thumb {
+  position: relative;
+  display: inline-flex;
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  flex: 0 0 43px;
+
+  overflow: hidden;
+  border: 1px solid rgba(126,151,182,.28);
+  border-radius: 6px;
+  background: #101D2A;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__caption .cs-ig26__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__caption > div > span:last-child {
+  min-width: 0;
+  max-width: 360px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: #DCE7F1;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* ACAO VER PUBLICACAO */
+
+.cs-ig26 .cs-ig26__posts
+tbody td:last-child a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 29px;
+  padding: 6px 9px;
+
+  border: 1px solid rgba(126,151,182,.31);
+  border-radius: 6px;
+  background: rgba(13,24,37,.58);
+
+  color: #D7E4EF;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cs-ig26 .cs-ig26__posts
+tbody td:last-child a:hover {
+  border-color: rgba(247,48,78,.60);
+  background: rgba(247,48,78,.10);
+  color: #FFFFFF;
+}
+
+/* BOTAO DE EXPANDIR PUBLICACOES */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 37px;
+  margin: 15px auto 0;
+  padding: 8px 16px;
+
+  border: 1px solid rgba(126,151,182,.28);
+  border-radius: 7px;
+  background: rgba(13,24,37,.75);
+
+  color: #DCE7F1;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__more:hover {
+  border-color: rgba(247,48,78,.55);
+}
+
+/* NOTA DE DISPONIBILIDADE DOS DADOS */
+
+.cs-ig26 .cs-ig26__posts
+.cs-ig26__posts-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 14px 0 0;
+
+  color: #91A9BD;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1350px) {
+  .cs-ig26 .cs-ig26__posts
+  .cs-ig26__panel-heading {
+    align-items: flex-start;
+  }
+
+  .cs-ig26 .cs-ig26__posts
+  .cs-ig26__table-filters {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-ig26 .cs-ig26__posts {
+    padding: 15px 12px 17px;
+  }
+
+  .cs-ig26 .cs-ig26__posts
+  .cs-ig26__table-filters {
+    width: 100%;
+  }
+
+  .cs-ig26 .cs-ig26__posts
+  .cs-ig26__table-filters .cs-ig26__search {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ig26 .cs-ig26__posts tbody tr {
+    transition: none;
+  }
+}

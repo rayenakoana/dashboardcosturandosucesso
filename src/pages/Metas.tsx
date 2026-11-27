@@ -1,3 +1,4 @@
+import "@/styles/csMetasExecutiveV1.css";
 import { useState, useEffect, useMemo } from "react";
 import { GlassCard } from "@/components/GlassCard";
 import { Input } from "@/components/ui/input";
@@ -145,13 +146,17 @@ export default function Metas() {
   }, [allMetas]);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Gestão de Metas</h1>
-        <p className="text-muted-foreground text-sm mt-1">Defina e acompanhe suas metas mensais de vendas</p>
-      </div>
+    <div className="cs-metas-v1">
+      <header className="cs-metas-v1-header">
+        <h1>Gestão de <span>Metas</span></h1>
+        <p>Painel executivo · Planejamento comercial e metas mensais</p>
+      </header>
 
-      <GlassCard>
+      <GlassCard className="cs-metas-v1-card cs-metas-v1-general">
+        <div className="cs-metas-v1-heading">
+          <h2>Metas do mês</h2>
+          <p>Defina os objetivos comerciais do período selecionado.</p>
+        </div>
         {/* Month navigator */}
         <div className="flex items-center justify-center gap-4 mb-6">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={prevMonth}>
@@ -182,7 +187,7 @@ export default function Metas() {
         </div>
 
         <div className="flex justify-end mt-5">
-          <Button onClick={handleSaveAll} disabled={saving} className="gap-2 bg-primary hover:bg-primary/90">
+          <Button onClick={handleSaveAll} disabled={saving} className="cs-metas-v1-save gap-2 bg-primary hover:bg-primary/90">
             <Save className="h-4 w-4" />
             {saving ? "Salvando..." : "Salvar Metas"}
           </Button>
@@ -190,7 +195,9 @@ export default function Metas() {
       </GlassCard>
 
       {/* Metas por funil */}
-      <GlassCard>
+      {/* CS_DASH_METAS_EXECUTIVO_V1 — seção temporariamente fora da interface */}
+      {false && (
+        <GlassCard>
         <h3 className="font-semibold text-sm mb-1 flex items-center gap-2">
           <Target className="h-4 w-4 text-primary" /> Meta por Funil ({mesLabel})
         </h3>
@@ -239,12 +246,14 @@ export default function Metas() {
           </Button>
         </div>
       </GlassCard>
+      )}
 
       {/* History */}
-      <GlassCard>
+      <GlassCard className="cs-metas-v1-card cs-metas-v1-history">
         <h3 className="font-semibold text-sm mb-4 flex items-center gap-2">
           <Target className="h-4 w-4 text-primary" /> Histórico de Metas
         </h3>
+        <p className="cs-metas-v1-note">Selecione um período para consultar ou editar as metas.</p>
         {historyData.length === 0 ? (
           <p className="text-muted-foreground text-sm">Nenhuma meta salva ainda</p>
         ) : (

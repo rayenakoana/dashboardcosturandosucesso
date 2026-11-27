@@ -1,0 +1,118 @@
+/*
+ CS DASH — EXECUTIVE BLUE GLOW
+ Padrao oficial de iluminacao executiva
+ Escopo atual: Instagram
+ Regra: azul estrutural + vermelho institucional
+*/
+
+.cs-ig26 {
+  --cs-blue-glow-1: rgba(26, 91, 148, .18);
+  --cs-blue-glow-2: rgba(18, 63, 109, .16);
+  --cs-blue-glow-3: rgba(12, 41, 72, .22);
+  --cs-blue-line: rgba(77, 122, 168, .22);
+  --cs-blue-soft: rgba(63, 115, 165, .10);
+  --cs-red-soft: rgba(112, 35, 57, .08);
+}
+
+/* HEADER PRINCIPAL */
+.cs-ig26 .cs-ig26__intro--v9 {
+  background:
+    radial-gradient(
+      ellipse 42% 150% at 52% 0%,
+      var(--cs-blue-glow-1),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 30% 120% at 78% 0%,
+      var(--cs-blue-glow-2),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 30% 120% at 0% 0%,
+      var(--cs-red-soft),
+      transparent 72%
+    ),
+    linear-gradient(
+      110deg,
+      rgba(26, 24, 35, .82),
+      rgba(7, 17, 28, .72)
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 10px 24px rgba(0,0,0,.14);
+}
+
+/* BARRA DE FILTROS / CONTAS */
+.cs-ig26 .cs-ig26__filters,
+.cs-ig26 .cs-ig26__filters--v4 {
+  background:
+    radial-gradient(
+      ellipse 58% 140% at 60% 0%,
+      rgba(18, 88, 142, .16),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 26% 120% at 0% 0%,
+      rgba(112, 35, 57, .06),
+      transparent 75%
+    ),
+    linear-gradient(
+      125deg,
+      #0d1823,
+      #071520
+    );
+  border-color: var(--cs-blue-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.03),
+    0 8px 22px rgba(0,0,0,.10);
+}
+
+/* PAINEIS DE SECAO */
+.cs-ig26 .cs-ig26__summary-panel,
+.cs-ig26 .cs-ig26__accounts-panel,
+.cs-ig26 .cs-ig26__highlights-panel,
+.cs-ig26 .cs-ig26__posts-panel {
+  background:
+    radial-gradient(
+      ellipse 55% 145% at 58% 0%,
+      rgba(18, 84, 136, .15),
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 26% 110% at 0% 0%,
+      rgba(112, 35, 57, .07),
+      transparent 75%
+    ),
+    linear-gradient(
+      125deg,
+      #111925,
+      #081521
+    );
+  border-color: rgba(76, 121, 166, .22);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.03),
+    0 10px 24px rgba(0,0,0,.10);
+}
+
+/* CARDS INTERNOS MAIS COERENTES COM O BLUE GLOW */
+.cs-ig26 .cs-ig26__summary--v7 .cs-ig26__kpi,
+.cs-ig26 .cs-ig26__accounts-panel .cs-ig26__account-grid > .cs-ig26__account {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.03),
+    0 8px 18px rgba(0,0,0,.09);
+}
+
+/* LINHAS E DIVISORES */
+.cs-ig26 .cs-ig26__intro--v9,
+.cs-ig26 .cs-ig26__filters--v4,
+.cs-ig26 .cs-ig26__summary-panel,
+.cs-ig26 .cs-ig26__accounts-panel {
+  border-color: rgba(88, 127, 166, .22);
+}
+
+/* TÍTULOS DE SEÇÃO COM MAIS COERÊNCIA */
+.cs-ig26 .cs-ig26__panel-heading h2,
+.cs-ig26 .cs-ig26__section-title,
+.cs-ig26 h2.cs-ig26__title {
+  text-shadow: 0 0 18px rgba(48, 113, 176, .08);
+}

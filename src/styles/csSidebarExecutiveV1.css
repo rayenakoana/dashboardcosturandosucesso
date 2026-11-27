@@ -1,0 +1,106 @@
+/* CS Dash — Sidebar Executivo V1: escopo exclusivo do AppSidebar. */
+.cs-sidebar-executive-v1 {
+  --cs-nav-bg: #0e131b;
+  --cs-nav-border: #29313d;
+  --cs-nav-text: #c4d0df;
+  --cs-nav-icon: #a7b1be;
+  --cs-nav-muted: #8493a6;
+  --cs-nav-red: #f7304e;
+  --cs-nav-brand: #f7304e;
+  --cs-nav-hover: #192330;
+  --cs-nav-active: #2b1823;
+  --cs-nav-active-hover: #351c29;
+  background-color: var(--cs-nav-bg);
+  border-color: var(--cs-nav-border);
+}
+.cs-sidebar-executive-v1[data-cs-theme="light"] {
+  --cs-nav-bg: #f8fafc;
+  --cs-nav-border: #dbe2eb;
+  --cs-nav-text: #334155;
+  --cs-nav-icon: #52647a;
+  --cs-nav-muted: #536579;
+  --cs-nav-red: #c91e3e;
+  --cs-nav-hover: #e9eef5;
+  --cs-nav-active: #fce5eb;
+  --cs-nav-active-hover: #f9dce5;
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1 {
+  color: var(--cs-nav-text);
+  background-color: transparent;
+  transition: color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1 > svg {
+  color: var(--cs-nav-icon) !important;
+  stroke-width: 1.75;
+  flex-shrink: 0;
+}
+.cs-sidebar-executive-v1[data-cs-state="collapsed"] .cs-nav-item-v1 > svg {
+  color: var(--cs-nav-red) !important;
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1:hover {
+  color: var(--cs-nav-text);
+  background-color: var(--cs-nav-hover);
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1[data-cs-active="true"] {
+  color: var(--cs-nav-red);
+  background-color: var(--cs-nav-active);
+  box-shadow: inset 2px 0 0 var(--cs-nav-brand);
+  font-weight: 600;
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1[data-cs-active="true"] > svg {
+  color: var(--cs-nav-red) !important;
+  stroke-width: 2;
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1[data-cs-active="true"]:hover {
+  background-color: var(--cs-nav-active-hover);
+}
+.cs-sidebar-executive-v1 .cs-nav-item-v1:focus-visible,
+.cs-sidebar-executive-v1 .cs-nav-control-v1:focus-visible,
+.cs-sidebar-executive-v1 .cs-nav-group-v1:focus-visible {
+  outline: 2px solid var(--cs-nav-red);
+  outline-offset: -2px;
+}
+.cs-sidebar-executive-v1 .cs-nav-group-v1 {
+  color: var(--cs-nav-muted);
+  font-weight: 650;
+  letter-spacing: .14em;
+}
+.cs-sidebar-executive-v1 .cs-nav-group-v1[aria-expanded]:hover {
+  color: var(--cs-nav-text);
+}
+.cs-sidebar-executive-v1 .cs-nav-divider-v1,
+.cs-sidebar-executive-v1 > .border-b,
+.cs-sidebar-executive-v1 > .border-t {
+  border-color: var(--cs-nav-border);
+}
+.cs-sidebar-executive-v1 .cs-nav-control-v1 {
+  color: var(--cs-nav-muted);
+}
+.cs-sidebar-executive-v1 .cs-nav-control-v1:hover {
+  color: var(--cs-nav-text);
+  background-color: var(--cs-nav-hover);
+}
+.cs-sidebar-executive-v1 .cs-nav-control-v1[aria-label="Sair"]:hover {
+  color: var(--cs-nav-red);
+}
+.cs-sidebar-executive-v1 .cs-nav-brand-sub-v1 {
+  color: var(--cs-nav-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-sidebar-executive-v1 .cs-nav-item-v1 { transition: none; }
+}
+
+
+/* CS SIDEBAR V1.1 - ICONES VERMELHOS */
+
+aside.cs-sidebar-executive-v1[data-cs-state="collapsed"]
+nav a.cs-nav-item-v1 > svg {
+    color: #F7304E !important;
+    stroke: #F7304E !important;
+}
+
+aside.cs-sidebar-executive-v1[data-cs-state="collapsed"]
+nav a.cs-nav-item-v1 > svg :is(path, line, polyline, rect, circle, ellipse, polygon):not([stroke="none"]) {
+    stroke: #F7304E !important;
+}
+

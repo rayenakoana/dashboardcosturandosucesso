@@ -1,0 +1,226 @@
+/*
+ CS DASH — INSTAGRAM GRAFICOS V12
+
+ Referencia visual:
+ Visao Geral V32 / Resultados V41
+
+ Iluminacao azul original.
+ Vermelho institucional #F7304E.
+ Tipografia Inter.
+ Dados e calculos preservados.
+*/
+
+/* PAINEIS */
+
+.cs-ig26 .cs-ig26__charts-three {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.cs-ig26 .cs-ig26__charts-three > .cs-ig26__chart {
+  position: relative;
+  min-width: 0;
+  padding: 18px 20px 20px;
+
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(
+      115deg,
+      #151B27,
+      #0B1824
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 6px 22px rgba(0,0,0,.10);
+}
+
+/* TITULOS */
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__panel-heading {
+  margin-bottom: 18px;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__panel-heading h2 {
+  margin: 0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  color: #F5F7FB;
+}
+
+/* ABAS PERFORMANCE POR FORMATO */
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__metric-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 19px;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__metric-tabs button {
+  min-height: 35px;
+  padding: 8px 13px;
+
+  border: 1px solid rgba(126,151,182,.25);
+  border-radius: 7px;
+
+  background: rgba(13,24,37,.85);
+  color: #C2D1DF;
+
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__metric-tabs button.selected {
+  background: #F7304E;
+  border-color: #F7304E;
+  color: #FFFFFF;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__metric-tabs button:focus-visible {
+  outline: 2px solid #F7304E;
+  outline-offset: 2px;
+}
+
+/* LINHAS PERFORMANCE POR FORMATO */
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__format-row {
+  display: grid;
+  grid-template-columns: 75px minmax(65px,1fr) 70px 65px;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0;
+
+  border-bottom: 1px solid rgba(126,151,182,.15);
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__format-row > span {
+  color: #DCE7EF;
+  font-weight: 600;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__format-row b {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 12px;
+  font-weight: 750;
+  color: #F5F7FB;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__format-row small {
+  color: #9EB4C8;
+  font-size: 10px;
+}
+
+/* MANTER AS CORES REAIS DAS BARRAS */
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__format-bar {
+  height: 15px;
+  border-radius: 5px;
+  background: rgba(126,151,182,.09);
+  overflow: hidden;
+}
+
+/* EIXOS E LEGENDAS DOS GRAFICOS */
+
+.cs-ig26 .cs-ig26__charts-three
+.recharts-cartesian-axis-tick text {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  fill: #9CB3C9;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.recharts-cartesian-grid line {
+  stroke: #344558;
+  stroke-opacity: .42;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.recharts-legend-item-text {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  color: #BDCEDE !important;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.recharts-default-tooltip {
+  background: #101D2B !important;
+  border: 1px solid rgba(126,151,182,.32) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+}
+
+/* MELHOR HORARIO */
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__chart-note {
+  margin: 12px 0 0;
+  color: #9FB8CF;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cs-ig26 .cs-ig26__charts-three
+.cs-ig26__chart-note b {
+  color: #F7304E;
+  font-weight: 750;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1350px) {
+  .cs-ig26 .cs-ig26__charts-three {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .cs-ig26 .cs-ig26__charts-three {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .cs-ig26 .cs-ig26__charts-three
+  > .cs-ig26__chart {
+    padding: 15px 12px 17px;
+  }
+
+  .cs-ig26 .cs-ig26__charts-three
+  .cs-ig26__format-row {
+    grid-template-columns: 62px minmax(48px,1fr) 62px 55px;
+    gap: 6px;
+    font-size: 10px;
+  }
+}

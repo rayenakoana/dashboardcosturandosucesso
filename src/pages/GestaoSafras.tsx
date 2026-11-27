@@ -103,10 +103,10 @@ export default function GestaoSafras() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-3">
+        <h1 data-cs-typo-v3="page-title" className="text-3xl font-bold tracking-tight flex items-center gap-3">
           <Layers className="h-8 w-8 text-primary" /> Gestão de Safras
         </h1>
-        <p className="text-muted-foreground text-sm mt-1">
+        <p data-cs-typo-v3="page-subtitle" className="text-muted-foreground text-sm mt-1">
           Acompanhe a maturação dos leads por data de entrada (Cohort)
         </p>
       </div>

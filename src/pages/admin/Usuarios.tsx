@@ -1,100 +1,75 @@
-import { useState, FormEvent } from "react";
+import "@/styles/csSistemaExecutiveV1.css";
+import "@/styles/csUsuariosExecutiveV2.css";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect, FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, UserPlus, CheckCircle2, XCircle } from "lucide-react";
+import { RefreshCw, Pencil, UserMinus, UserPlus, LockKeyhole, RotateCcw } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useAuth } from "@/contexts/AuthContext";
+import { CSSystemSelect } from "@/components/CSSystemSelect";
+import { PerfisV5, AuditoriaV5, rpcV5, type PerfilV5 } from "@/components/CSDashProfilesV5";
 
-const N8N_WEBHOOK_URL = import.meta.env.VITE_N8N_ADMIN_CRIAR_USUARIO_URL;
-const N8N_ADMIN_SECRET = import.meta.env.VITE_N8N_ADMIN_SECRET;
-
-export default function Usuarios() {
-  const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
-  const [enviando, setEnviando] = useState(false);
-  const [resultado, setResultado] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    setResultado(null);
-    setEnviando(true);
-    try {
-      const res = await fetch(N8N_WEBHOOK_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Admin-Secret": N8N_ADMIN_SECRET,
-        },
-        body: JSON.stringify({ email, senha }),
-      });
-      const data = await res.json();
-      if (data?.sucesso) {
-        setResultado({ ok: true, msg: `Usuário ${email} criado com sucesso.` });
-        setEmail("");
-        setSenha("");
-      } else {
-        setResultado({ ok: false, msg: data?.mensagem || "Não foi possível criar o usuário." });
-      }
-    } catch {
-      setResultado({ ok: false, msg: "Erro de conexão com o serviço de cadastro." });
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  return (
-    <div className="max-w-md">
-      <h1 className="font-display font-bold text-2xl mb-1">Usuários</h1>
-      <p className="text-sm text-muted-foreground mb-6">
-        Cadastre novos acessos administrativos ao CS Dash.
-      </p>
-
-      <div className="rounded-xl border border-border/60 bg-card/40 backdrop-blur-xl p-6">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="novo-email">Email do novo admin</Label>
-            <Input
-              id="novo-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="pessoa@costurandosucesso.com"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="nova-senha">Senha temporária</Label>
-            <Input
-              id="nova-senha"
-              type="text"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              placeholder="Defina uma senha para o primeiro acesso"
-              required
-              minLength={8}
-            />
-          </div>
-
-          {resultado && (
-            <div
-              className={
-                "flex items-center gap-2 text-sm rounded-lg px-3 py-2 " +
-                (resultado.ok
-                  ? "text-green-600 bg-green-500/10"
-                  : "text-destructive bg-destructive/10")
-              }
-            >
-              {resultado.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <XCircle className="h-4 w-4 shrink-0" />}
-              {resultado.msg}
-            </div>
-          )}
-
-          <Button type="submit" disabled={enviando} className="mt-1 gap-2">
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-            Cadastrar admin
-          </Button>
-        </form>
-      </div>
-    </div>
-  );
+type Vinculo="ativo"|"removido"|"sem_vinculo";
+type Acao="remover"|"restaurar"|"vincular"|"renomear";
+type Conta={id:string;email:string;nome:string;perfil:string;perfil_local:string|null;perfil_nome:string;vinculo:Vinculo;bloqueado:boolean;confirmado:boolean;ultimo_acesso:string|null;avatar_url:string|null;nome_local:string|null;convite_auth_pendente:boolean};
+// Apenas URLs do bucket e do caminho do próprio usuário, nunca URLs externas de metadados.
+function trustedAvatar(u:Conta):string|null {
+ if(typeof u.avatar_url!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(u.id))return null;
+ try {const url=new URL(u.avatar_url);if(url.origin!=="https://syecwttpsvrmhdvinjmt.supabase.co"||url.username||url.password||url.hash)return null;
+ const prefix="/storage/v1/object/public/profiles/avatars/"+u.id;
+ if(![".jpg",".png",".webp"].some(ext=>url.pathname===prefix+ext))return null;
+ if(url.search&&!/^\?t=[0-9]{1,16}$/.test(url.search))return null;
+ return url.href;}catch{return null;}
+}
+function UserAvatar({u}:{u:Conta}) {
+ const [failed,setFailed]=useState(false);const src=trustedAvatar(u);
+ const parts=u.nome.trim().split(/\s+/).filter(Boolean);
+ const initials=(parts.length>1?parts[0].slice(0,1)+parts[parts.length-1].slice(0,1):(parts[0]||u.email||"?").slice(0,2)).toLocaleUpperCase("pt-BR");
+ return src&&!failed?<img className="cs-u2-initials cs-v8b-avatar" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<span className="cs-u2-initials" aria-hidden="true">{initials}</span>;
+}
+function UserStatus({u}:{u:Conta}) {
+ const state=u.vinculo==="removido"?"removed":u.vinculo==="sem_vinculo"?"unlinked":"active";
+ const label=state==="removed"?"Acesso removido":state==="unlinked"?"Sem vínculo":"Vínculo ativo";
+ const account=u.bloqueado?"Conta bloqueada no Auth":!u.confirmado?(u.convite_auth_pendente?"Convite Auth não confirmado":"E-mail não confirmado"):null;
+ return <div className="cs-v8b-status-group"><span className="cs-u2-status cs-v8b-status" data-v8b-status={state==="active"&&u.bloqueado?"removed":state==="active"&&!u.confirmado?"warning":state}>{label}</span>{account&&<small className="cs-v8b-account-status" data-v8b-status={u.bloqueado?"removed":"warning"}>{account}</small>}</div>;
+}
+const dateLabel=(d:string|null)=>d&&Number.isFinite(Date.parse(d))?new Intl.DateTimeFormat("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"}).format(new Date(d)):"—";
+const tabs:{id:Vinculo;label:string}[]=[{id:"ativo",label:"Usuários vinculados"},{id:"removido",label:"Acessos removidos"},{id:"sem_vinculo",label:"Contas sem vínculo"}];
+const actionTitle:Record<Acao,string>={remover:"Remover acesso ao CS Dash",restaurar:"Restaurar vínculo",vincular:"Vincular ao CS Dash",renomear:"Editar usuário no CS Dash"};
+async function rpc<T>(fn:string,args:object={}) {
+  const {data,error}=await (supabase as any).rpc(fn,args);
+  if(error)throw Error(error.code==="42501"?"Acesso administrativo necessário ou conta protegida.":error.code==="22023"?"Estado ou confirmação inválidos. Atualize a lista.":"Não foi possível concluir a operação. Confira a instalação do SQL correspondente e a sessão.");
+  return data as T;
+}
+export default function Usuarios(){
+ const {user}=useAuth();
+ const [users,setUsers]=useState<Conta[]|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [tab,setTab]=useState<Vinculo>("ativo"),[search,setSearch]=useState(""),[perfil,setPerfil]=useState("todos"),[page,setPage]=useState(1),[rev,setRev]=useState(0);
+ const [sec,setSec]=useState<"usuarios"|"perfis"|"auditoria">("usuarios");
+ const [perfis,setPerfis]=useState<PerfilV5[]>([]),[perfisLoading,setPerfisLoading]=useState(true),[perfisError,setPerfisError]=useState(""),[chosenProfile,setChosenProfile]=useState("");
+ useEffect(()=>{let alive=true;setPerfisLoading(true);setPerfisError("");rpcV5<PerfilV5[]>("csdash_v6_profiles_list").then(d=>{if(!Array.isArray(d))throw Error("Resposta inválida.");if(alive)setPerfis(d);}).catch(e=>{if(alive){setPerfis([]);setPerfisError(e instanceof Error?e.message:"Falha na consulta.");}}).finally(()=>{if(alive)setPerfisLoading(false);});return()=>{alive=false;};},[rev,user?.id]);
+ const [target,setTarget]=useState<{u:Conta;a:Acao}|null>(null),[confirm,setConfirm]=useState(""),[name,setName]=useState(""),[busy,setBusy]=useState(false),[actionError,setActionError]=useState("");
+ useEffect(()=>{let active=true;setLoading(true);setError("");setUsers(null);rpc<Conta[]>("csdash_v8b_directory").then(data=>{if(!Array.isArray(data)||data.some(u=>!u||typeof u.id!=="string"||typeof u.nome!=="string"||typeof u.email!=="string"||typeof u.confirmado!=="boolean"||typeof u.bloqueado!=="boolean"||typeof u.convite_auth_pendente!=="boolean"||!(u.nome_local===null||typeof u.nome_local==="string")||!(u.avatar_url===null||typeof u.avatar_url==="string")||!tabs.some(t=>t.id===u.vinculo)))throw Error("Resposta inválida do serviço.");if(active)setUsers(data);}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Falha na consulta.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[rev,user?.id]);
+ const counters=[{label:"Vínculos ativos",value:users?.filter(u=>u.vinculo==="ativo").length},{label:"Administradores vinculados",value:users?.filter(u=>u.perfil==="admin"&&u.vinculo==="ativo").length},{label:"Acessos removidos",value:users?.filter(u=>u.vinculo==="removido").length},{label:"Contas sem vínculo",value:users?.filter(u=>u.vinculo==="sem_vinculo").length}];
+ const filtered=(users??[]).filter(u=>u.vinculo===tab&&(perfil==="todos"||(u.perfil_local??"sem_perfil")===perfil)&&`${u.nome} ${u.email}`.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")));
+ const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages);
+ function open(u:Conta,a:Acao){if(busy)return;setTarget({u,a});setName(u.nome_local??"");setChosenProfile(a==="vincular"?"":u.perfil_local??"");setConfirm("");setActionError("");setNotice("");}
+ async function submit(e:FormEvent){e.preventDefault();if(!target||busy||(target.a==="renomear"?(perfisLoading||!!perfisError):(confirm!==target.a.toUpperCase()||(target.a==="vincular"&&(perfisLoading||!!perfisError||!chosenProfile||target.u.perfil==="admin"||target.u.bloqueado)))))return;setBusy(true);setActionError("");try{if(target.a==="renomear"){const edited=await rpcV5<{ok:boolean;id:string;perfil_local:string|null}>("csdash_v5_edit_user",{p_alvo:target.u.id,p_nome:name.trim()||null,p_perfil:chosenProfile||null});if(edited?.ok!==true||edited.id!==target.u.id)throw Error("Resposta inconclusiva. Atualize antes de repetir.");setNotice("Usuário atualizado no CS Dash.");setTarget(null);setRev(v=>v+1);return;}if(target.a==="vincular"){const linked=await rpc<{ok:boolean;ativo:boolean;id:string;perfil_local:string}>("csdash_v8a_link_profile",{p_alvo:target.u.id,p_nome:name.trim()||null,p_perfil:chosenProfile,p_confirmacao:confirm});if(linked?.ok!==true||linked.ativo!==true||linked.id!==target.u.id||linked.perfil_local!==chosenProfile)throw Error("Resposta inconclusiva. Atualize a lista antes de repetir.");setNotice("Conta vinculada com o perfil selecionado. Nenhuma alteração no Auth compartilhado.");setTarget(null);setTab("ativo");setPerfil("todos");setSearch("");setPage(1);setRev(v=>v+1);return;}const result=await rpc<{ok:boolean;ativo:boolean;id:string}>("csdash_v4_change",{p_alvo:target.u.id,p_acao:target.a,p_confirmacao:confirm,p_nome:null});if(result?.ok!==true||result.id!==target.u.id||result.ativo!==(target.a!=="remover"))throw Error("Resposta inconclusiva. Atualize a lista antes de repetir.");setNotice(target.a==="remover"?"Vínculo removido do CS Dash. A conta compartilhada foi preservada.":"Vínculo ativo no CS Dash. Confira o perfil antes de liberar a navegação.");setTarget(null);setRev(v=>v+1);}catch(e){setActionError(e instanceof Error?e.message:"Não foi possível confirmar a alteração.");setRev(v=>v+1);}finally{setBusy(false);}}
+ return <div className="cs-system-v1 cs-users-v1"><header className="cs-system-header"><h1 data-cs-typo-v3="page-title">Gestão de <span>Usuários</span></h1><p data-cs-typo-v3="page-subtitle">Painel administrativo · controle de acessos</p></header>
+ <section className="cs-system-panel cs-users-directory" aria-label="Gestão de usuários e acessos">
+ <div className="cs-u4-tabs cs-v5-main-tabs" aria-label="Gestão de usuários">{([{id:"usuarios",nome:"Usuários"},{id:"perfis",nome:"Perfis e permissões"},{id:"auditoria",nome:"Auditoria"}] as const).map(t=><Button key={t.id} size="sm" variant={sec===t.id?"default":"outline"} aria-pressed={sec===t.id} onClick={()=>setSec(t.id)}>{t.nome}</Button>)}</div>
+ {sec==="perfis"?<PerfisV5 perfis={perfis} carregando={perfisLoading} erro={perfisError} onRefresh={()=>setRev(v=>v+1)} adminCount={counters[1].value}/>:sec==="auditoria"?<AuditoriaV5 rev={rev}/>:<>
+ <div className="cs-u2-head"><div><h2 id="cs-v4-title">Vínculos do CS Dash</h2><p>Contas compartilhadas preservadas · último login do Supabase Auth.</p></div><div className="cs-u2-actions"><Button variant="outline" onClick={()=>setRev(v=>v+1)} disabled={loading||busy}><RefreshCw className="h-4 w-4 mr-2"/>Atualizar</Button><Button disabled title="Convites aguardam proteção dos dados legados"><UserPlus className="h-4 w-4 mr-1"/>Novo usuário</Button><Button variant="outline" onClick={()=>{setTab("sem_vinculo");setSearch("");setPerfil("todos");setPage(1);}}><UserPlus className="h-4 w-4 mr-1"/>Vincular usuário</Button></div></div>
+ <div className="cs-u2-kpis">{counters.map(c=><div key={c.label}><small>{c.label}</small><strong>{c.value??"—"}</strong></div>)}</div>
+ <div className="cs-u4-notice" role="note"><strong>Homologação V8B · acesso a páginas</strong><span>Convites desativados nesta fase. Vínculos e perfis controlam a navegação na interface de homologação. As APIs e operações legadas ainda não têm proteção integral por perfil. Não use esta versão como isolamento completo de dados.</span></div>
+ <div className="cs-u4-tabs" aria-label="Vínculos">{tabs.map(t=><Button key={t.id} size="sm" variant={tab===t.id?"default":"outline"} aria-pressed={tab===t.id} onClick={()=>{setTab(t.id);setPage(1);setPerfil("todos");}}>{t.label}</Button>)}</div>
+ <div className="cs-u2-filters"><Input aria-label="Buscar usuário" placeholder="Buscar nome ou e-mail..." value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/><CSSystemSelect className="cs-system-profile-filter" ariaLabel="Filtrar perfil" value={perfil} onChange={v=>{setPerfil(v);setPage(1);}} options={[{value:"todos",label:"Todos os perfis"},{value:"admin",label:"Administrador"},{value:"sem_perfil",label:"Sem perfil definido"},...perfis.map(p=>({value:p.id,label:p.nome}))]}/></div>
+ {loading?<p role="status">Consultando vínculos...</p>:error?<p className="cs-u2-error" role="alert">{error}</p>:<><div className="cs-u2-scroll" tabIndex={0} aria-label="Tabela de usuários"><table className="cs-u2-table"><thead><tr><th>Usuário</th><th>Perfil registrado</th><th>Vínculo CS Dash</th><th title="Última autenticação da conta compartilhada, não necessariamente no CS Dash">Último login (Auth)</th><th>Ações</th></tr></thead><tbody>{filtered.slice((current-1)*20,current*20).map(u=><tr key={u.id}><td><div className="cs-u2-person"><UserAvatar key={u.id+":"+(u.avatar_url??"")} u={u}/><div><b>{u.nome||"Nome não informado"}</b><small>{u.email||"E-mail não informado"}</small></div></div></td><td>{u.perfil_nome}</td><td><UserStatus u={u}/></td><td>{dateLabel(u.ultimo_acesso)}</td><td><div className="cs-u3-row-actions">{u.vinculo!=="sem_vinculo"&&<Button size="sm" variant="ghost" disabled={busy||!!target||perfisLoading||!!perfisError} onClick={()=>open(u,"renomear")}><Pencil className="h-4 w-4 mr-1"/>Editar usuário</Button>}{u.vinculo==="ativo"?(u.id===user?.id||u.perfil==="admin"?<span className="cs-u3-protected"><LockKeyhole className="h-4 w-4"/>Protegida</span>:<Button size="sm" variant="ghost" className="cs-u3-delete" disabled={busy||!!target} onClick={()=>open(u,"remover")}><UserMinus className="h-4 w-4 mr-1"/>Remover acesso</Button>):<Button size="sm" variant="outline" disabled={busy||!!target||(u.vinculo==="sem_vinculo"&&(u.perfil==="admin"||u.bloqueado||perfisLoading||!!perfisError))} onClick={()=>open(u,u.vinculo==="removido"?"restaurar":"vincular")}>{u.vinculo==="removido"?<RotateCcw className="h-4 w-4 mr-1"/>:<UserPlus className="h-4 w-4 mr-1"/>}{u.vinculo==="removido"?"Restaurar":"Vincular"}</Button>}</div></td></tr>)}{!filtered.length&&<tr><td colSpan={5}>Nenhum usuário nesta lista.</td></tr>}</tbody></table></div><div className="cs-u2-head cs-u2-count"><p>{filtered.length} contas nesta seleção · Página {current} de {pages}</p><div className="cs-u2-actions"><Button size="sm" variant="outline" disabled={current<=1} onClick={()=>setPage(current-1)}>Anterior</Button><Button size="sm" variant="outline" disabled={current>=pages} onClick={()=>setPage(current+1)}>Próxima</Button></div></div></>}
+ {notice&&<p role="status">{notice}</p>}
+ {perfisError&&<p role="alert" className="cs-u2-error">{perfisError}</p>}
+ </>}
+ <Dialog open={!!target} onOpenChange={o=>{if(!o&&!busy)setTarget(null);}}><DialogContent className="cs-system-v1 cs-u3-dialog max-w-lg" onEscapeKeyDown={e=>{if(busy)e.preventDefault();}} onPointerDownOutside={e=>{if(busy)e.preventDefault();}}>{target&&<><DialogHeader><DialogTitle>{actionTitle[target.a]}</DialogTitle><DialogDescription>{target.a==="renomear"?"Altera o nome local e o perfil de navegação do CS Dash. Não muda a conta compartilhada.":"A conta de autenticação, os registros e os demais sistemas serão preservados."}</DialogDescription></DialogHeader><div className="cs-u3-target"><strong>{target.u.nome||"Nome não informado"}</strong><span>{target.u.email}</span></div><form className="cs-u3-form" onSubmit={submit}>{target.a==="remover"&&<p>O vínculo será removido da lista ativa e a interface de homologação será bloqueada. A proteção direta dos dados está pendente. A operação pode ser revertida.</p>}{target.a==="renomear"?<><Label htmlFor="cs-v4-name">Nome local (opcional)</Label><Input id="cs-v4-name" value={name} onChange={e=>setName(e.target.value)} maxLength={100} disabled={busy}/><Label htmlFor="cs-v5-user-profile">Perfil do CS Dash</Label><CSSystemSelect id="cs-v5-user-profile" ariaLabel="Perfil do CS Dash" value={target.u.perfil==="admin"?"admin":chosenProfile} onChange={setChosenProfile} disabled={busy||target.u.perfil==="admin"} options={target.u.perfil==="admin"?[{value:"admin",label:"Administrador · protegido"}]:[{value:"",label:"Sem perfil · nenhuma página"},...perfis.filter(p=>p.id!=="legacy"||target.u.perfil_local==="legacy").map(p=>({value:p.id,label:p.nome}))]}/><p className="cs-system-description">O perfil afeta somente a navegação de homologação. Nome local em branco mantém o nome local atual; na ausência dele, exibimos o nome compartilhado, se existir.</p></>:<>{target.a==="vincular"&&<><Label htmlFor="cs-v8a-name">Nome local (opcional)</Label><Input id="cs-v8a-name" value={name} onChange={e=>setName(e.target.value)} maxLength={100} disabled={busy}/><Label>Perfil do CS Dash (obrigatório)</Label><CSSystemSelect ariaLabel="Perfil para novo vínculo" value={chosenProfile} onChange={setChosenProfile} disabled={busy||perfisLoading||!!perfisError} options={[{value:"",label:"Selecione um perfil"},...perfis.filter(p=>p.id!=="legacy"&&p.id!=="admin"&&p.paginas.length>0).map(p=>({value:p.id,label:p.nome}))]}/><p className="cs-system-description">Vínculo e perfil serão gravados juntos. Não concede acesso a outros sistemas. Utilize apenas contas de teste até a proteção dos dados.</p></>}<Label htmlFor="cs-v4-confirm">Digite {target.a.toUpperCase()} para confirmar</Label><Input id="cs-v4-confirm" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="off" disabled={busy}/></>}{actionError&&<p className="cs-u2-error" role="alert">{actionError}</p>}<div className="cs-u2-actions"><Button type="button" variant="outline" disabled={busy} onClick={()=>setTarget(null)}>Cancelar</Button><Button type="submit" variant={target.a==="remover"?"destructive":"default"} disabled={busy||(target.a==="renomear"?(perfisLoading||!!perfisError):(confirm!==target.a.toUpperCase()||(target.a==="vincular"&&(perfisLoading||!!perfisError||!chosenProfile||target.u.perfil==="admin"||target.u.bloqueado))))}>{busy?"Processando...":target.a==="renomear"?"Salvar usuário":actionTitle[target.a]}</Button></div></form></>}</DialogContent></Dialog>
+ </section></div>;
 }

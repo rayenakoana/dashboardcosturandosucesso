@@ -1,0 +1,186 @@
+
+/* CS Dash — Central de Vendas | Executivo CS */
+.cs-vendas-exec-v1__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 22px 24px;
+  border: 1px solid hsl(var(--border) / .75);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 95% 5%, rgba(247,48,78,.075), transparent 42%),
+    hsl(var(--card) / .84);
+}
+.cs-vendas-exec-v1__eyebrow {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .15em;
+  color: #f7304e;
+}
+.cs-vendas-exec-v1__header h1 {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: clamp(23px, 2.1vw, 30px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.035em;
+}
+.cs-vendas-exec-v1__header h1 span {
+  color: #f7304e;
+}
+.cs-vendas-exec-v1__header p {
+  margin-top: 8px;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+.cs-vendas-exec-v1__header button {
+  min-height: 40px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.cs-vendas-exec-v1__filters {
+  border-radius: 13px;
+}
+.cs-vendas-exec-v1__kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 12px;
+  margin-top: 17px;
+  padding-top: 17px;
+  border-top: 1px solid hsl(var(--border) / .65);
+}
+.cs-vendas-exec-v1__kpis > div {
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid hsl(var(--border) / .72);
+  border-radius: 10px;
+  background: hsl(var(--background) / .43);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.cs-vendas-exec-v1__kpis > div:nth-child(3) {
+  border-color: rgba(247,48,78,.27);
+  background: linear-gradient(140deg,rgba(247,48,78,.075),transparent 80%),
+              hsl(var(--background) / .43);
+}
+.cs-vendas-exec-v1__kpis > div > div:first-child {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.45;
+}
+.cs-vendas-exec-v1__kpis > div > div:last-child {
+  margin-top: 10px;
+  font-size: clamp(17px, 1.35vw, 23px);
+  font-weight: 750;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .cs-vendas-exec-v1__kpis {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+}
+@media (max-width: 550px) {
+  .cs-vendas-exec-v1__header {
+    padding: 18px 16px;
+  }
+  .cs-vendas-exec-v1__header button {
+    width: 100%;
+  }
+  .cs-vendas-exec-v1__kpis {
+    gap: 8px;
+  }
+  .cs-vendas-exec-v1__kpis > div {
+    padding: 12px 10px;
+  }
+}
+
+
+/* cs-vendas-table-executive-v1 */
+.cs-vendas-exec-v1__table-card {
+  border: 1px solid hsl(var(--border) / .72);
+  border-radius: 13px;
+  background: hsl(var(--card) / .88);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+.cs-vendas-exec-v1__table-card table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cs-vendas-exec-v1__table-card thead tr {
+  background: rgba(255,255,255,.035);
+}
+
+.cs-vendas-exec-v1__table-card thead th {
+  padding: 15px 14px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 1px solid hsl(var(--border) / .65);
+  white-space: nowrap;
+}
+
+.cs-vendas-exec-v1__table-card tbody tr {
+  background: transparent;
+  transition: background-color .18s ease;
+}
+
+.cs-vendas-exec-v1__table-card tbody tr:nth-child(even) {
+  background: rgba(255,255,255,.012);
+}
+
+.cs-vendas-exec-v1__table-card tbody tr:hover {
+  background: rgba(247,48,78,.045);
+}
+
+.cs-vendas-exec-v1__table-card tbody td {
+  padding: 15px 14px;
+  border-bottom: 1px solid hsl(var(--border) / .35);
+  font-size: 12px;
+  line-height: 1.55;
+  vertical-align: middle;
+}
+
+.cs-vendas-exec-v1__table-card tbody td:first-child {
+  font-weight: 650;
+  color: hsl(var(--foreground));
+}
+
+.cs-vendas-exec-v1__table-card th:nth-child(6),
+.cs-vendas-exec-v1__table-card td:nth-child(6) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-vendas-exec-v1__table-card th:nth-child(6) button {
+  margin-left: auto;
+}
+
+.cs-vendas-exec-v1__table-card td:nth-child(7),
+.cs-vendas-exec-v1__table-card td:nth-child(8),
+.cs-vendas-exec-v1__table-card td:nth-child(9) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-vendas-exec-v1__table-card tbody td:last-child {
+  white-space: nowrap;
+}
+
+.cs-vendas-exec-v1__table-card tbody td:last-child button {
+  border-radius: 7px;
+}
+
+.cs-vendas-exec-v1__table-card tbody td:last-child button:hover {
+  background: rgba(255,255,255,.065);
+}

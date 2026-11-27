@@ -1,0 +1,75 @@
+/* CS DASH LOGIN V12 - escopo exclusivo do componente Login */
+.cs-login-v12 {
+  display:grid!important; grid-template-columns:minmax(0,60fr) minmax(0,40fr)!important;
+  min-height:100vh!important; min-height:100svh!important; height:auto!important;
+  background:#0e131b!important; font-family:Inter,system-ui,sans-serif!important;
+  color:#f5f7fa; overflow:hidden;
+}
+.cs-login-v12 .cs-login-v12-hero {
+  position:relative!important; width:auto!important; min-width:0!important;
+  min-height:100%; padding:clamp(32px,4vw,76px)!important; isolation:isolate;
+  background-color:#101722!important;
+  background-image:radial-gradient(ellipse at 12% 88%,rgba(247,48,78,.17),transparent 58%),radial-gradient(ellipse at 90% 48%,rgba(34,67,103,.23),transparent 68%),linear-gradient(145deg,#111923,#0c111a)!important;
+  border-right:1px solid #26303d!important;
+}
+.cs-login-v12 .cs-login-v12-headline {
+  font-size:clamp(37px,3.6vw,68px)!important; line-height:1.08!important;
+  letter-spacing:-.045em!important; font-weight:750!important;
+  max-width:100%!important; margin-bottom:0!important; color:#f5f7fa!important;
+  position:relative; z-index:2; overflow-wrap:normal;
+}
+.cs-login-v12 .cs-login-v12-headline span {color:#f7304e!important;}
+.cs-login-v12 .cs-login-v12-description {
+  position:relative; z-index:2; color:#b2bdcc!important; font-size:clamp(14px,1vw,18px)!important;
+  font-weight:400; line-height:1.6; margin:20px 0 0!important; max-width:34ch;
+}
+.cs-login-v12 .cs-login-v12-auth {
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  width:auto!important; min-width:0!important; padding:clamp(24px,3.5vw,72px)!important;
+  min-height:100%; background:radial-gradient(ellipse at 60% 12%,#182330 0%,#0e131b 65%)!important;
+}
+.cs-login-v12 .cs-login-v12-wrap {width:100%!important; max-width:440px!important; min-width:0!important;}
+.cs-login-v12 .cs-login-v12-title {
+  font-size:clamp(26px,2.05vw,36px)!important; font-weight:720!important;
+  line-height:1.2!important; letter-spacing:-.035em!important; color:#f5f7fa!important;
+  margin-bottom:24px!important;
+}
+.cs-login-v12 .cs-login-v12-card {
+  width:100%!important; max-width:none!important; border:0!important; box-shadow:none!important;
+  padding:0!important; border-radius:0!important; background:transparent!important;
+}
+.cs-login-v12 .cs-login-v12-card::before,.cs-login-v12 .cs-login-v12-card::after {display:none!important;}
+.cs-login-v12 .cs-login-v12-form {width:100%!important; max-width:none!important;}
+.cs-login-v12 .cs-login-v12-form label {color:#e1e6ed!important; font-size:13px!important; font-weight:600!important;}
+.cs-login-v12 .cs-login-v12-form input:not([type=checkbox]):not([type=radio]) {
+  height:54px!important; border-radius:9px!important; border:1px solid #344354!important;
+  background:#141d28!important; color:#f5f7fa!important; font-size:15px!important;
+  box-shadow:none!important; transition:border-color 160ms,box-shadow 160ms;
+}
+.cs-login-v12 .cs-login-v12-form input::placeholder {color:#91a0b4!important;opacity:1;}
+.cs-login-v12 .cs-login-v12-form input:focus {outline:0!important; border-color:#f7304e!important; box-shadow:0 0 0 3px rgba(247,48,78,.15)!important;}
+.cs-login-v12 .cs-login-v12-form a {color:#ff8699!important;}
+.cs-login-v12 .cs-login-v12-form a:hover {text-decoration:underline;}
+.cs-login-v12 .cs-login-v12-form button[type=submit] {
+  width:100%!important; height:54px!important; border-radius:9px!important;
+  background:#f7304e!important; color:#090e16!important; font-size:15px!important; font-weight:750!important;
+  box-shadow:0 7px 22px rgba(247,48,78,.12)!important; transition:background-color 160ms,box-shadow 160ms;
+}
+.cs-login-v12 .cs-login-v12-form button[type=submit]:hover:not(:disabled) {background:#ff526b!important;box-shadow:0 8px 26px rgba(247,48,78,.22)!important;}
+.cs-login-v12 .cs-login-v12-form button:focus-visible,.cs-login-v12 .cs-login-v12-form a:focus-visible {outline:2px solid #ff8799!important;outline-offset:3px;}
+.cs-login-v12 .cs-login-v12-form button:disabled {opacity:.65;cursor:wait;}
+@media (max-width:960px) {
+  .cs-login-v12 {grid-template-columns:minmax(0,1fr)!important;}
+  .cs-login-v12 .cs-login-v12-hero {min-height:220px!important;border-right:0!important;border-bottom:1px solid #26303d!important;padding:28px!important;}
+  .cs-login-v12 .cs-login-v12-headline {font-size:clamp(30px,5vw,44px)!important;}
+  .cs-login-v12 .cs-login-v12-auth {min-height:480px!important;padding:36px 24px!important;}
+  .cs-login-v12 .cs-login-v12-description {font-size:14px!important;}
+}
+@media (max-width:480px) {
+  .cs-login-v12 .cs-login-v12-hero {padding:24px!important;}
+  .cs-login-v12 .cs-login-v12-headline {font-size:32px!important;}
+  .cs-login-v12 .cs-login-v12-auth {padding:32px 24px!important;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cs-login-v12 .cs-login-v12-form input,.cs-login-v12 .cs-login-v12-form button {transition:none!important;}
+}

@@ -1,0 +1,44 @@
+/* CS Dash Login Executivo V1 — somente a rota de login */
+.cs-login-v1 { min-height:100vh; min-height:100svh; display:grid; grid-template-columns:minmax(0,1.18fr) minmax(0,1fr); background:#0e131b; color:#f1f4f8; font-family:Inter,Arial,sans-serif; }
+.cs-login-v1 .cl-brand-panel { position:relative; isolation:isolate; overflow:hidden; min-width:0; min-height:100svh; display:flex; flex-direction:column; padding:54px 64px 38px; background:radial-gradient(ellipse at 13% 94%,#3b1727 0%,transparent 58%),radial-gradient(ellipse at 94% 66%,#182c40 0%,transparent 68%),linear-gradient(145deg,#111b28,#0c111a 68%); border-right:1px solid #26303e; }
+.cs-login-v1 .cl-brand-panel:before { content:""; position:absolute; inset:0; z-index:-1; background-image:linear-gradient(#9ab5ce09 1px,transparent 1px),linear-gradient(90deg,#9ab5ce09 1px,transparent 1px); background-size:32px 32px; mask-image:linear-gradient(130deg,#000,transparent 58%,#000); }
+.cs-login-v1 .cl-art { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; object-fit:cover; object-position:center bottom; }
+.cs-login-v1 .cl-brand { display:flex; align-items:center; gap:14px; max-width:100%; width:max-content; }
+.cs-login-v1 .cl-symbol { width:65px; height:auto; flex:none; }
+.cs-login-v1 .cl-brand-type { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.cs-login-v1 .cl-brand-type span { color:#acbbcd; font-size:10px; font-weight:650; letter-spacing:.14em; }
+.cs-login-v1 .cl-wordmark { width:193px; max-width:100%; height:auto; display:block; }
+.cs-login-v1 .cl-hero { margin:auto 0; padding:75px 0 125px; position:relative; max-width:620px; }
+.cs-login-v1 .cl-hero h1 { font-family:Inter,Arial,sans-serif; font-size:clamp(42px,4.35vw,70px); line-height:1.04; letter-spacing:-.055em; margin:0; font-weight:720; }
+.cs-login-v1 .cl-hero h1 span { color:#f7304e; }
+.cs-login-v1 .cl-hero:before { content:""; display:block; width:42px; height:3px; border-radius:2px; background:#f7304e; margin-bottom:25px; }
+.cs-login-v1 .cl-brand-foot { height:1px; background:#a0b7d326; }
+.cs-login-v1 .cl-right { min-height:100svh; min-width:0; display:flex; align-items:center; justify-content:center; position:relative; padding:48px; background:radial-gradient(ellipse at 65% 12%,#172331 0%,transparent 50%),#0e131b; }
+.cs-login-v1 .cl-content { width:100%; max-width:410px; }
+.cs-login-v1 .cl-mobile { display:none; }
+.cs-login-v1 .cl-access { font-size:11px; letter-spacing:.12em; color:#a3b2c3; font-weight:650; display:flex; gap:8px; align-items:center; text-transform:uppercase; }
+.cs-login-v1 .cl-access svg { color:#f7304e; }
+.cs-login-v1 .cl-title { font-family:Inter,Arial,sans-serif; font-size:32px; line-height:1.2; letter-spacing:-.035em; margin:17px 0 25px; font-weight:700; color:#f1f4f8; }
+.cs-login-v1 .cl-form { padding:29px 28px 28px; border:1px solid #2c3949; border-radius:15px; background:linear-gradient(150deg,#192431,#151d28); box-shadow:0 15px 45px #0003; position:relative; }
+.cs-login-v1 .cl-form:before { content:""; position:absolute; top:22px; bottom:22px; left:-1px; width:3px; border-radius:5px; background:#f7304e; }
+.cs-login-v1 .cl-form label { color:#e0e7f0; font-size:13px; font-weight:600; margin-bottom:3px; }
+.cs-login-v1 .cl-input-wrap { position:relative; }
+.cs-login-v1 .cl-input-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:#8192a6; pointer-events:none; width:17px; height:17px; }
+.cs-login-v1 .cl-form input { height:48px; width:100%; border:1px solid #374456; background:#101821; border-radius:8px; color:#e5edf7; padding-left:40px; padding-right:38px; font-size:14px; box-shadow:none; }
+.cs-login-v1 .cl-form input::placeholder { color:#8595a7; }
+.cs-login-v1 .cl-form input:focus { border-color:#f7304e; box-shadow:0 0 0 3px #f7304e22; outline:none; }
+.cs-login-v1 .cl-forgot { color:#ff8a9c; font-size:12px; }
+.cs-login-v1 .cl-forgot:hover { color:#fff; }
+.cs-login-v1 .cl-eye { color:#9eacbc; min-width:32px; min-height:32px; display:grid; place-items:center; right:4px; }
+.cs-login-v1 .cl-eye:hover { color:#fff; }
+.cs-login-v1 .cl-submit { height:48px; width:100%; border:0; border-radius:8px; background:#f7304e; color:#fff; font-size:14px; font-weight:700; box-shadow:none; }
+.cs-login-v1 .cl-submit:hover:not(:disabled) { background:#da2543; }
+.cs-login-v1 .cl-submit:disabled { opacity:.65; cursor:not-allowed; }
+.cs-login-v1 .cl-security { display:flex; gap:8px; align-items:center; justify-content:center; text-align:center; font-size:12px; color:#a3b2c3; margin:22px 0 0; }
+.cs-login-v1 .cl-security svg { flex:none; }
+.cs-login-v1 .cl-error { color:#ff9aaa; background:#3b1825; border-color:#784052; }
+.cs-login-v1 a:focus-visible,.cs-login-v1 button:focus-visible { outline:2px solid #ff7188; outline-offset:3px; }
+@media(max-width:1050px) { .cs-login-v1 .cl-brand-panel { padding:44px 40px 32px; } .cs-login-v1 .cl-right { padding:35px; } .cs-login-v1 .cl-wordmark { width:170px; } }
+@media(max-width:760px) { .cs-login-v1 { display:block; } .cs-login-v1 .cl-brand-panel { display:none; } .cs-login-v1 .cl-right { padding:35px 24px; background:radial-gradient(ellipse at 2% 0%,#351925 0%,transparent 38%),radial-gradient(ellipse at 96% 80%,#1a2a3c 0%,transparent 55%),#0e131b; } .cs-login-v1 .cl-mobile { display:flex; margin-bottom:35px; gap:12px; } .cs-login-v1 .cl-mobile .cl-symbol { width:53px; } .cs-login-v1 .cl-mobile .cl-wordmark { width:156px; } .cs-login-v1 .cl-mobile .cl-brand-type span { font-size:8px; } .cs-login-v1 .cl-title { font-size:29px; margin-bottom:22px; } .cs-login-v1 .cl-form { padding:25px 20px; } }
+@media(max-width:350px) { .cs-login-v1 .cl-right { padding:24px 14px; } .cs-login-v1 .cl-form { padding:22px 14px; } }
+@media(prefers-reduced-motion:reduce) { .cs-login-v1 *, .cs-login-v1 *:before { transition:none!important; } }

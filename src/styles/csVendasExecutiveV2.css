@@ -1,0 +1,193 @@
+/* CS DASH | CENTRAL DE VENDAS V2
+   Fidelidade ao prototipo executivo aprovado. Escopo apenas /admin/comercial.
+   Fontes globais preservadas: Barlow Condensed / Inter.
+   Cores da paleta do sistema via --primary, --card, --background, --border.
+*/
+.cs-sales {
+  --sales-red: hsl(var(--primary));
+  --sales-border: hsl(var(--border)/.72);
+  --sales-field: hsl(220 17% 17%);
+  --sales-surface: hsl(var(--card)/.87);
+  --sales-muted: hsl(var(--muted-foreground));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 0 0 30px;
+  transition: margin-right .25s ease;
+  font-family: 'Inter', sans-serif;
+}
+.cs-sales *, .cs-sales *::before, .cs-sales *::after {box-sizing:border-box;}
+.cs-sales button {cursor:pointer;}
+.cs-sales button:disabled {cursor:not-allowed;opacity:.45;}
+.cs-sales__hero {
+  display:flex;align-items:center;gap:18px;min-width:0;
+  padding:22px 25px;
+  border:1px solid var(--sales-border);border-radius:13px;
+  background:
+    linear-gradient(153deg,transparent 55%,hsl(var(--primary)/.10) 82%,transparent 100%),
+    radial-gradient(ellipse 65% 85% at 88% 20%,hsl(var(--primary)/.12),transparent 70%),
+    hsl(var(--card)/.87);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.cs-sales__hero-symbol {
+  width:65px;height:65px;flex:none;display:flex;align-items:center;justify-content:center;
+  border-radius:13px;color:var(--sales-red);
+  background:linear-gradient(145deg,hsl(var(--primary)/.20),hsl(var(--primary)/.06));
+}
+.cs-sales__hero-text {min-width:0;flex:1;}
+.cs-sales__eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:var(--sales-red);}
+.cs-sales__hero h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(29px,2.7vw,40px);line-height:1;letter-spacing:-.015em;margin:7px 0 5px;}
+.cs-sales__hero h1 span{color:var(--sales-red);}
+.cs-sales__hero p{font-size:12px;color:hsl(var(--muted-foreground));line-height:1.5;}
+.cs-sales__primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:41px;border:1px solid hsl(var(--primary)/.75);border-radius:7px;
+  padding:10px 18px;color:hsl(var(--primary-foreground));background:var(--sales-red);
+  font-weight:750;font-size:12px;white-space:nowrap;transition:background .18s, box-shadow .18s;
+}
+.cs-sales__primary:hover:not(:disabled){background:hsl(var(--primary)/.90);box-shadow:0 4px 19px hsl(var(--primary)/.20)}
+.cs-sales__new{margin-left:auto;min-width:139px;}
+.cs-sales__kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.cs-sales__kpi{
+  display:flex;align-items:center;gap:14px;min-width:0;min-height:114px;padding:18px 16px;
+  background:linear-gradient(140deg,hsl(var(--card)/.95),hsl(var(--background)/.50));
+  border:1px solid var(--sales-border);border-radius:12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.cs-sales__kpi-icon{display:flex;align-items:center;justify-content:center;flex:none;width:47px;height:47px;border-radius:9px;color:hsl(var(--foreground)/.84);background:hsl(var(--foreground)/.055);}
+.cs-sales__kpi div:last-child{min-width:0;}
+.cs-sales__kpi small{display:block;font-size:10px;line-height:1.6;font-weight:800;color:hsl(var(--foreground)/.72);letter-spacing:.03em;min-height:25px;}
+.cs-sales__kpi strong{display:block;font-size:clamp(17px,1.55vw,26px);font-weight:800;letter-spacing:-.045em;line-height:1.15;margin-top:10px;color:hsl(var(--foreground));font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cs-sales__kpi .cs-sales__success{color:#47d891;}
+.cs-sales__kpi--revenue{border-color:hsl(var(--primary)/.85);background:linear-gradient(135deg,hsl(var(--primary)/.11),hsl(var(--card)/.92) 65%);}
+.cs-sales__kpi--revenue .cs-sales__kpi-icon{color:var(--sales-red);background:hsl(var(--primary)/.10);}
+.cs-sales__toolbar{
+  display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:nowrap;padding:13px 14px;
+  border-radius:11px;border:1px solid var(--sales-border);
+  background:hsl(var(--card)/.83);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.cs-sales__search{display:flex;align-items:center;gap:9px;min-width:180px;flex:1;padding-left:11px;background:hsl(var(--background)/.38);border:1px solid var(--sales-border);border-radius:6px;color:hsl(var(--muted-foreground));}
+.cs-sales__search input{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;height:37px;min-width:0;font-size:12px;padding-left:0;}
+.cs-sales__toolbar-select{min-height:38px;background:hsl(var(--background)/.35)!important;border:1px solid var(--sales-border)!important;border-radius:6px!important;font-size:12px!important;box-shadow:none!important;gap:7px!important;white-space:nowrap;}
+.cs-sales__toolbar-date{width:170px;}.cs-sales__toolbar-funil{width:143px;}.cs-sales__status-filter{width:135px;}
+.cs-sales__more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;white-space:nowrap;padding:0 12px;border:1px solid var(--sales-border);border-radius:6px;font-size:11px;font-weight:650;background:hsl(var(--background)/.33);}
+.cs-sales__more b{font-size:10px;padding:2px 5px;background:var(--sales-red);color:#fff;border-radius:5px;}
+.cs-sales__more:hover{border-color:hsl(var(--primary)/.45);}
+.cs-sales__active-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:-10px;color:hsl(var(--muted-foreground));font-size:11px;}
+.cs-sales__active-filters em{font-style:normal;background:hsl(var(--card));padding:4px 7px;border-radius:5px;}
+.cs-sales__active-filters button{display:flex;gap:4px;align-items:center;color:var(--sales-red);font-size:11px;}
+.cs-sales__table-panel{min-width:0;overflow:hidden;border-radius:11px;border:1px solid var(--sales-border);background:hsl(var(--card)/.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);}
+.cs-sales__table-scroll{overflow-x:auto;max-width:100%;}
+.cs-sales__table{width:100%;min-width:930px;border-collapse:collapse;table-layout:auto;}
+.cs-sales__table thead{background:linear-gradient(110deg,hsl(var(--muted)/.85),hsl(var(--card)/.8));}
+.cs-sales__table th{text-align:left;padding:15px 12px;color:hsl(var(--muted-foreground));font-size:9px;font-weight:800;letter-spacing:.045em;white-space:nowrap;border-bottom:1px solid var(--sales-border);}
+.cs-sales__sort{display:flex;align-items:center;gap:3px;font-size:inherit;letter-spacing:inherit;font-weight:inherit;color:inherit;}
+.cs-sales__sort:hover{color:hsl(var(--foreground));}
+.cs-sales__table td{font-size:11px;padding:16px 12px;vertical-align:middle;border-top:1px solid hsl(var(--border)/.42);color:hsl(var(--foreground)/.85);line-height:1.5;}
+.cs-sales__table tbody tr:hover{background:hsl(var(--primary)/.045);}
+.cs-sales__table th:nth-child(1),.cs-sales__table td:nth-child(1){width:24%;}
+.cs-sales__table th:nth-child(4),.cs-sales__table td:nth-child(4){width:17%;}
+.cs-sales__client{text-align:left;display:block;background:none;color:hsl(var(--foreground));padding:0;width:100%;}
+.cs-sales__client b{display:block;font-size:11px;font-weight:700;line-height:1.45;}
+.cs-sales__client span{display:block;font-size:10px;color:hsl(var(--muted-foreground));font-weight:400;margin-top:3px;}
+.cs-sales__client:hover b{color:var(--sales-red);}
+.cs-sales__product{display:block;font-size:11px;}
+.cs-sales__product-sub{display:block;color:hsl(var(--muted-foreground));font-size:10px;margin-top:3px;}
+.cs-sales__badge{display:inline-flex;align-items:center;font-size:10px;font-weight:750;line-height:1;padding:5px 8px;white-space:nowrap;border-radius:6px;}
+.cs-sales__badge--closed{background:rgba(18,173,104,.16);color:#4ddd9e;}
+.cs-sales__badge--lost{background:hsl(var(--destructive)/.12);color:hsl(var(--destructive));}
+.cs-sales__badge--pending{background:hsl(var(--primary)/.10);color:var(--sales-red);}
+.cs-sales__money{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;color:hsl(var(--foreground))!important;}
+.cs-sales__date,.cs-sales__cycle{white-space:nowrap;font-variant-numeric:tabular-nums;color:#76bedb!important;}
+.cs-sales__date--closing{color:#42d59d!important;}
+.cs-sales__cycle{color:hsl(var(--muted-foreground))!important;}
+.cs-sales__row-actions{display:flex;align-items:center;gap:9px;justify-content:flex-end;}
+.cs-sales__row-actions button{border:0;background:none;padding:4px;color:hsl(var(--muted-foreground));border-radius:5px;}
+.cs-sales__row-actions button:hover{background:hsl(var(--foreground)/.06);color:var(--sales-red);}
+.cs-sales__empty{text-align:center;padding:40px!important;color:hsl(var(--muted-foreground))!important;}
+.cs-sales__error{padding:12px 16px;background:hsl(var(--destructive)/.09);color:hsl(var(--destructive));font-size:12px;}
+.cs-sales__pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:12px 20px;border-top:1px solid var(--sales-border);color:hsl(var(--muted-foreground));font-size:11px;}
+.cs-sales__page-buttons{display:flex;align-items:center;gap:5px;}
+.cs-sales__page-buttons button{display:flex;justify-content:center;align-items:center;min-width:31px;height:32px;border:1px solid var(--sales-border);border-radius:5px;font-size:12px;font-weight:700;color:hsl(var(--foreground)/.85);}
+.cs-sales__page-buttons button.active{border-color:var(--sales-red);background:var(--sales-red);color:#fff;}
+.cs-sales__page-buttons button:hover:not(:disabled):not(.active){background:hsl(var(--foreground)/.06);}
+.cs-sales__page-buttons span{margin:0 3px;}
+/* Fixed slide-over form. At desktop width, page contracts just as in the approved prototype. */
+.cs-sales__drawer{position:fixed;right:0;top:0;bottom:0;z-index:55;width:min(414px,100vw);display:flex;flex-direction:column;min-height:0;border-left:1px solid hsl(var(--border)/.8);background:hsl(220 19% 10%);box-shadow:-8px 0 28px rgba(0,0,0,.25);animation:csSalesEnter .24s ease both;}
+@keyframes csSalesEnter{from{transform:translateX(14px);opacity:.86;}to{transform:translateX(0);opacity:1;}}
+.cs-sales__drawer-header{flex:none;display:flex;align-items:center;gap:12px;min-height:90px;padding:16px 18px;border-bottom:1px solid var(--sales-border);}
+.cs-sales__drawer-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex:none;border-radius:9px;background:hsl(var(--primary)/.13);color:var(--sales-red);border:1px solid hsl(var(--primary)/.26);}
+.cs-sales__drawer-header h2{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:750;line-height:1.12;letter-spacing:.01em;}
+.cs-sales__drawer-header p{margin-top:5px;font-size:11px;color:hsl(var(--muted-foreground));}
+.cs-sales__drawer-close{margin-left:auto;align-self:flex-start;padding:3px;color:hsl(var(--foreground));}
+.cs-sales__drawer-close:hover{color:var(--sales-red);}
+.cs-sales__form{display:flex;flex-direction:column;min-height:0;flex:1;}
+.cs-sales__form-scroll{overflow-y:auto;min-height:0;flex:1;padding:10px 11px;}
+.cs-sales__form-section{padding:12px 13px 15px;margin-bottom:8px;border:1px solid var(--sales-border);border-radius:9px;background:linear-gradient(145deg,hsl(var(--card)/.63),hsl(var(--background)/.24));}
+.cs-sales__form-section h3{display:flex;align-items:center;gap:9px;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:750;letter-spacing:.01em;line-height:1.5;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid hsl(var(--border)/.65);}
+.cs-sales__form-section h3 span{display:flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid hsl(var(--primary)/.5);border-radius:50%;color:var(--sales-red);background:hsl(var(--primary)/.12);}
+.cs-sales__form-field{margin-top:10px;min-width:0;}
+.cs-sales__form-field label{display:block;font-size:11px;font-weight:700;margin-bottom:5px;color:hsl(var(--foreground)/.90);line-height:1.25;}
+.cs-sales__form-field label em{font-style:normal;color:var(--sales-red);}
+.cs-sales__form-field input,.cs-sales__form-field button[role="combobox"],.cs-sales__filter-body input,.cs-sales__filter-body button[role="combobox"]{width:100%;min-width:0;min-height:35px;height:35px;padding-left:10px;padding-right:10px;background:hsl(220 18% 18%)!important;border:1px solid hsl(219 16% 30%)!important;border-radius:6px!important;color:hsl(var(--foreground));font-size:11px!important;box-shadow:none!important;}
+.cs-sales__form-field input:focus,.cs-sales__form-field button[role="combobox"]:focus-visible{border-color:var(--sales-red)!important;box-shadow:0 0 0 1px hsl(var(--primary)/.25)!important;}
+.cs-sales__form-field input::placeholder{color:hsl(var(--muted-foreground));opacity:1;}
+.cs-sales__form-field input[type="date"]{font-variant-numeric:tabular-nums;color-scheme:dark;}
+.cs-sales__two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;}
+.cs-sales__two--end{align-items:end;}
+.cs-sales__renew{display:flex;align-items:center;gap:7px;min-height:35px;margin-top:20px;white-space:nowrap;font-size:10px;font-weight:650;}
+.cs-sales__renew button{height:20px;min-width:37px;background:hsl(var(--muted));}
+.cs-sales__renew button[data-state="checked"]{background:var(--sales-red);}
+.cs-sales__drawer-footer{display:flex;gap:9px;flex:none;border-top:1px solid var(--sales-border);padding:13px 14px 17px;background:hsl(220 19% 10%);}
+.cs-sales__drawer-footer .cs-sales__primary{flex:1;}
+.cs-sales__secondary{display:flex;align-items:center;justify-content:center;padding:10px 16px;border-radius:7px;min-height:41px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:12px;font-weight:650;}
+.cs-sales__secondary:hover{background:hsl(var(--muted));}
+.cs-sales__mobile-backdrop{display:none;}
+.cs-sales__filter-sheet{background:hsl(var(--card));}
+.cs-sales__filter-sheet h2{font-family:'Barlow Condensed',sans-serif;font-size:24px;}
+.cs-sales__filter-body{display:flex;flex-direction:column;gap:24px;margin:26px 0;}
+.cs-sales__filter-body label{font-size:12px;font-weight:650;display:block;margin-bottom:8px;}
+.cs-sales__filter-body .cs-sales__two{margin-top:10px;}
+.cs-sales__presets{display:flex;gap:7px;flex-wrap:wrap;}
+.cs-sales__presets button{font-size:11px;padding:7px 10px;border:1px solid var(--sales-border);border-radius:6px;background:hsl(var(--muted)/.6);}
+.cs-sales__presets button:hover{border-color:hsl(var(--primary)/.5);}
+/* Filtros avancados: funis — checkbox com dimensoes independentes dos inputs do formulario. */
+.cs-sales__checks-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:9px;}
+.cs-sales__filter-body .cs-sales__checks-head label{margin:0;font-size:12px;}
+.cs-sales__checks-count{flex:none;font-size:10px;color:hsl(var(--muted-foreground));}
+.cs-sales__checks{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow-y:auto;overflow-x:hidden;padding:2px 6px 2px 1px;scrollbar-width:thin;}
+.cs-sales__filter-body .cs-sales__checks label.cs-sales__check-row{display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;margin:0;min-height:36px;padding:8px 10px;border:1px solid transparent;border-radius:7px;background:hsl(var(--foreground)/.025);font-size:12px;font-weight:500;line-height:1.35;cursor:pointer;transition:background .15s,border-color .15s;}
+.cs-sales__filter-body .cs-sales__checks label.cs-sales__check-row:hover{background:hsl(var(--foreground)/.07);border-color:hsl(var(--border));}
+.cs-sales__filter-body .cs-sales__checks label.cs-sales__check-row--checked{background:hsl(var(--primary)/.085);border-color:hsl(var(--primary)/.32);}
+.cs-sales__filter-body .cs-sales__checks input[type="checkbox"]{appearance:auto!important;display:inline-block!important;flex:0 0 16px!important;width:16px!important;min-width:16px!important;max-width:16px!important;height:16px!important;min-height:16px!important;max-height:16px!important;margin:0!important;padding:0!important;border:0!important;border-radius:3px!important;background:initial!important;box-shadow:none!important;accent-color:hsl(var(--primary))!important;cursor:pointer;}
+.cs-sales__filter-body .cs-sales__checks input[type="checkbox"]:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:3px;}
+.cs-sales__check-name{display:block;min-width:0;flex:1;text-align:left;overflow-wrap:anywhere;color:hsl(var(--foreground)/.88);}
+.cs-sales__checks-clear{margin-top:10px;font-size:11px;color:hsl(var(--primary));text-decoration:underline;text-underline-offset:3px;}
+.cs-sales__checks-clear:hover{color:hsl(var(--foreground));}
+.cs-sales__filter-actions{display:flex;gap:9px;}
+.cs-sales__confirm{background:hsl(var(--card));}
+.cs-sales__confirm h2{font-size:24px;}
+.cs-sales__confirm p{font-size:13px;line-height:1.65;color:hsl(var(--muted-foreground));}
+.cs-sales__confirm-buttons{display:flex;justify-content:flex-end;gap:10px;}
+@media(min-width:1550px){.cs-sales[data-drawer-open="true"]{margin-right:425px;}}
+@media(max-width:1550px){.cs-sales__kpi{gap:10px;padding:13px 11px;}.cs-sales__kpi-icon{width:38px;height:38px;}.cs-sales__kpi strong{font-size:18px;}.cs-sales__toolbar{flex-wrap:wrap;}.cs-sales__search{flex-basis:100%;}.cs-sales__toolbar-date,.cs-sales__toolbar-funil,.cs-sales__status-filter{flex:1;width:auto;}.cs-sales__more{flex:1;}}
+@media(max-width:950px){.cs-sales__kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.cs-sales__hero{padding:17px;}.cs-sales__hero-symbol{width:47px;height:47px;}.cs-sales__hero h1{font-size:29px;}.cs-sales__drawer{width:min(430px,100vw);}.cs-sales__mobile-backdrop{display:block;position:fixed;inset:0;z-index:54;background:rgba(0,0,0,.62);border:0;}}
+@media(max-width:580px){.cs-sales__hero{flex-wrap:wrap;}.cs-sales__hero-text{flex-basis:calc(100% - 70px);}.cs-sales__new{width:100%;}.cs-sales__kpis{gap:8px;}.cs-sales__kpi{min-height:95px;}.cs-sales__kpi-icon{display:none;}.cs-sales__kpi strong{font-size:16px;white-space:normal;}.cs-sales__kpi small{font-size:9px;}.cs-sales__toolbar-date,.cs-sales__toolbar-funil,.cs-sales__status-filter{width:calc(50% - 6px);flex:1 1 44%;}.cs-sales__more{width:100%;}.cs-sales__pagination{flex-wrap:wrap;padding:12px;}.cs-sales__drawer-footer{padding:11px;}}
+html.light .cs-sales{--sales-field:hsl(var(--card));}
+html.light .cs-sales__drawer{background:hsl(var(--background));}
+html.light .cs-sales__drawer-footer{background:hsl(var(--background));}
+html.light .cs-sales__form-field input,html.light .cs-sales__form-field button[role="combobox"],html.light .cs-sales__filter-body input,html.light .cs-sales__filter-body button[role="combobox"]{background:hsl(var(--card))!important;border-color:hsl(var(--border))!important;}
+html.light .cs-sales__form-field input[type="date"]{color-scheme:light;}
+@media(prefers-reduced-motion:reduce){.cs-sales,.cs-sales__drawer{animation:none;transition:none;}}
+
+/* RD CRM — fonte/origem pesquisável (extensão pontual da V2) */
+.cs-sales__origin-trigger{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:400;text-align:left;min-width:0;width:100%;}
+.cs-sales__origin-trigger > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+.cs-sales__origin-menu{width:min(370px,calc(100vw - 32px));z-index:80;background:hsl(var(--popover));border:1px solid hsl(var(--border));color:hsl(var(--popover-foreground));}
+.cs-sales__catalog-warning{margin:4px 0 12px;font-size:12px;color:hsl(var(--warning));line-height:1.5;}
+
+/* Checkbox do filtro tambem preservado no tema claro. */
+html.light .cs-sales__filter-body .cs-sales__checks input[type="checkbox"]{width:16px!important;height:16px!important;min-height:16px!important;padding:0!important;border:0!important;background:initial!important;}

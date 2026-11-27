@@ -1,6 +1,11 @@
+import { InstagramExecutiveDatePicker } from "@/components/InstagramExecutiveDatePicker";
+import "@/styles/csInstagramCalendarioV5.css";
 import { useState } from "react";
+import { useLocation, Navigate } from "react-router-dom";
 import { TrendingUp, ChevronDown } from "lucide-react";
 import { MarketingSection } from "@/components/MarketingSection";
+import { EmailMarketingSection } from "@/components/EmailMarketingSection";
+import { InstagramExecutivoCS } from "@/components/InstagramExecutivoCS";
 import { cn } from "@/lib/utils";
 
 type Period = "7d" | "15d" | "30d" | "90d" | "custom";
@@ -30,6 +35,7 @@ function getRange(period: Period, customStart: string, customEnd: string): { sta
 }
 
 export default function MarketingDashboard() {
+  const location = useLocation();
   const [period, setPeriod]           = useState<Period>("30d");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd]     = useState("");
@@ -38,6 +44,87 @@ export default function MarketingDashboard() {
   const { start, end } = getRange(period, customStart, customEnd);
 
   const selectedLabel = PERIODS.find(p => p.value === period)?.label ?? "Período";
+
+  // META ADS: usa o MESMO estado de período da rota, mas o cabeçalho
+  // funcional fica dentro do Meta Ads, ao lado dos outros filtros.
+  // Instagram e as demais abas continuam com seus componentes originais.
+  const tabRota = new URLSearchParams(location.search).get("tab");
+  // CS_DASH_WPP_TEMPORARIAMENTE_OCULTO_V1
+  if (tabRota === "wpp") {
+    const params = new URLSearchParams(location.search);
+    params.set("tab", "meta");
+    return <Navigate replace to={{
+      pathname: location.pathname,
+      search: "?" + params.toString()
+    }} />;
+  }
+
+  if (!tabRota || tabRota === "meta") {
+    return (
+      <MarketingSection from={start} to={end} metaPeriodControls={
+        <>
+          <div className="cs-meta-v1__period-field">
+            <button type="button" className="cs-meta-v1__period-button"
+              aria-expanded={dropOpen} aria-label="Selecionar período do Meta Ads"
+              onClick={() => setDropOpen(v => !v)}>
+              {selectedLabel}
+              <ChevronDown size={13} aria-hidden />
+            </button>
+            {dropOpen && <div className="cs-meta-v1__period-list" role="group" aria-label="Períodos disponíveis">
+              {PERIODS.map(opt => (
+                <button type="button" key={opt.value}
+                  aria-current={period === opt.value ? "true" : undefined}
+                  onClick={() => {setPeriod(opt.value); setDropOpen(false);}}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>}
+          </div>
+          {period === "custom" && (
+            <div className="cs-meta-v1__custom-range cs-ig26__filters--v4" aria-label="Datas personalizadas do Meta Ads">
+              <InstagramExecutiveDatePicker
+                label="Data inicial"
+                value={customStart}
+                max={customEnd || undefined}
+                onChange={setCustomStart}
+              />
+              <InstagramExecutiveDatePicker
+                label="Data final"
+                value={customEnd}
+                min={customStart || undefined}
+                align="end"
+                onChange={setCustomEnd}
+              />
+            </div>
+          )}
+          <span className="cs-meta-v1__period-range">{start.split("-").reverse().join("/")} — {end.split("-").reverse().join("/")}</span>
+        </>
+      } />
+    );
+  }
+
+
+  // E-mail executivo: módulo independente visualmente, dentro da mesma rota e integração.
+  // Não interfere nas experiências de Meta Ads ou Instagram.
+  if (tabRota === "email") {
+    return <EmailMarketingSection
+      from={start} to={end} period={period} onPeriodChange={setPeriod}
+      customStart={customStart} customEnd={customEnd}
+      onCustomStart={setCustomStart} onCustomEnd={setCustomEnd}
+    />;
+  }
+
+  // Instagram: layout fiel ao prototipo 06, mantendo as demais paginas de marketing intactas.
+  if (new URLSearchParams(location.search).get("tab") === "instagram") {
+    return (
+      <InstagramExecutivoCS
+        from={start} to={end}
+        period={period} onPeriod={setPeriod}
+        customStart={customStart} customEnd={customEnd}
+        onCustomStart={setCustomStart} onCustomEnd={setCustomEnd}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

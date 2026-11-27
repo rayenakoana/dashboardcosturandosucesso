@@ -1,0 +1,123 @@
+/* CS Dash — Gestão de Metas V1. Escopo exclusivamente local. */
+.cs-metas-v1 {
+  --gm-red:#f7304e; --gm-text:#f0f5fb; --gm-muted:#a5c1da; --gm-line:#2a3b4c;
+  --gm-field:#111d29; --gm-table:#152331; --gm-hover:#1c2e40;
+  --gm-panel:linear-gradient(125deg,#182230,#101a25 88%);
+  display:flex; flex-direction:column; gap:16px; min-width:0; padding-bottom:24px;
+  font-family:Inter,"Segoe UI",system-ui,sans-serif; color:var(--gm-text);
+}
+html.light .cs-metas-v1,html[data-theme="light"] .cs-metas-v1 {
+  --gm-red:#d92343; --gm-text:#192b3b; --gm-muted:#4d657a; --gm-line:#cbd7e2;
+  --gm-field:#f8fafc; --gm-table:#edf3f8; --gm-hover:#e7eff7;
+  --gm-panel:linear-gradient(125deg,#fff,#f2f6fa 88%);
+}
+.cs-metas-v1 > * {min-width:0;margin-top:0!important;margin-bottom:0!important;}
+.cs-metas-v1 .cs-metas-v1-header {position:relative;padding:14px 20px 16px 21px;border-bottom:1px solid var(--gm-line);background:linear-gradient(105deg,rgba(247,48,78,.065),rgba(91,145,199,.035) 48%,transparent 90%);}
+.cs-metas-v1 .cs-metas-v1-header::before {content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;background:var(--gm-red);}
+.cs-metas-v1 .cs-metas-v1-header h1 {font:var(--cs-type-page-font,800 clamp(29px,2.25vw,39px)/1.06 Inter,sans-serif)!important;letter-spacing:-.045em!important;color:var(--gm-text)!important;margin:0;}
+.cs-metas-v1 .cs-metas-v1-header h1 span {color:var(--gm-red);}
+.cs-metas-v1 .cs-metas-v1-header p {font:600 10px/16px Inter,sans-serif!important;letter-spacing:.13em!important;text-transform:uppercase!important;color:var(--gm-muted)!important;margin:7px 0 0;}
+.cs-metas-v1 .cs-metas-v1-card {position:relative;min-width:0;padding:20px 22px!important;background:var(--gm-panel)!important;border:1px solid var(--gm-line)!important;border-radius:12px!important;box-shadow:none!important;backdrop-filter:none!important;}
+.cs-metas-v1 .cs-metas-v1-card::before,.cs-metas-v1 .cs-metas-v1-card::after {content:none!important;}
+.cs-metas-v1 .cs-metas-v1-general {border-left:3px solid var(--gm-red)!important;}
+.cs-metas-v1 .cs-metas-v1-card h2,.cs-metas-v1 .cs-metas-v1-card h3 {font:var(--cs-type-section-font,700 16px/22px Inter,sans-serif)!important;letter-spacing:-.012em;color:var(--gm-text)!important;}
+.cs-metas-v1 .cs-metas-v1-card p {font:var(--cs-type-description-font,400 12px/18px Inter,sans-serif)!important;color:var(--gm-muted)!important;}
+.cs-metas-v1 .cs-metas-v1-general > .cs-metas-v1-heading {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--gm-line);}
+.cs-metas-v1 .cs-metas-v1-heading h2,.cs-metas-v1 .cs-metas-v1-heading p {margin:0!important;}
+.cs-metas-v1 .cs-metas-v1-general label {font:650 12px/17px Inter,sans-serif!important;color:var(--gm-muted)!important;}
+.cs-metas-v1 .cs-metas-v1-general input {height:42px!important;min-width:0;width:100%;background:var(--gm-field)!important;border:1px solid var(--gm-line)!important;border-radius:7px!important;box-shadow:none!important;font:650 15px/20px Inter,sans-serif!important;font-variant-numeric:tabular-nums;color:var(--gm-text)!important;}
+.cs-metas-v1 .cs-metas-v1-general input::placeholder {color:var(--gm-muted);opacity:.8;}
+.cs-metas-v1 .cs-metas-v1-general input:focus-visible {outline:2px solid var(--gm-red);outline-offset:2px;}
+.cs-metas-v1 .cs-metas-v1-general button {border-radius:7px;font:650 12px/17px Inter,sans-serif!important;min-height:36px;}
+.cs-metas-v1 .cs-metas-v1-general .cs-metas-v1-save {background:var(--gm-red)!important;color:white!important;min-height:40px;padding:0 18px;box-shadow:none!important;}
+.cs-metas-v1 .cs-metas-v1-general .cs-metas-v1-save:hover:not(:disabled) {filter:brightness(1.08);}
+.cs-metas-v1 .cs-metas-v1-history h3 {margin:0 0 3px!important;}
+.cs-metas-v1 .cs-metas-v1-history .cs-metas-v1-note {margin:0 0 15px;}
+.cs-metas-v1 .cs-metas-v1-history > .overflow-x-auto {border:1px solid var(--gm-line);border-radius:8px;max-width:100%;scrollbar-width:thin;}
+.cs-metas-v1 .cs-metas-v1-history table {min-width:550px;width:100%;border-collapse:collapse;}
+.cs-metas-v1 .cs-metas-v1-history thead {background:var(--gm-table);}
+.cs-metas-v1 .cs-metas-v1-history th {height:auto;padding:11px 14px!important;font:var(--cs-type-kpi-label-font,650 10.5px/15px Inter,sans-serif)!important;text-transform:uppercase;letter-spacing:.035em;color:var(--gm-muted)!important;white-space:nowrap;}
+.cs-metas-v1 .cs-metas-v1-history td {padding:12px 14px!important;font:400 12px/18px Inter,sans-serif!important;color:var(--gm-text)!important;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cs-metas-v1 .cs-metas-v1-history td:first-child,.cs-metas-v1 .cs-metas-v1-history td:nth-child(2) {font-weight:650!important;}
+.cs-metas-v1 .cs-metas-v1-history tr {border-color:var(--gm-line)!important;}
+.cs-metas-v1 .cs-metas-v1-history tbody tr:hover {background:var(--gm-hover)!important;}
+.cs-metas-v1 button:focus-visible {outline:2px solid var(--gm-red);outline-offset:2px;}
+@media(max-width:640px){
+  .cs-metas-v1 {gap:12px;}
+  .cs-metas-v1 .cs-metas-v1-header {padding:12px 12px 14px 15px;}
+  .cs-metas-v1 .cs-metas-v1-header p {letter-spacing:.07em!important;}
+  .cs-metas-v1 .cs-metas-v1-card {padding:15px!important;}
+  .cs-metas-v1 .cs-metas-v1-general .cs-metas-v1-save {width:100%;}
+  .cs-metas-v1 .cs-metas-v1-history th,.cs-metas-v1 .cs-metas-v1-history td {padding:10px!important;}
+}
+
+/* CS_DASH_METAS_ACABAMENTO_V11_BEGIN — escopo local */
+.cs-metas-v1 {gap:16px;}
+.cs-metas-v1 .cs-metas-v1-card {padding:18px 20px!important;}
+.cs-metas-v1 .cs-metas-v1-general {
+  border-left:4px solid var(--gm-red)!important;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px 20px;
+}
+.cs-metas-v1 .cs-metas-v1-general > * {min-width:0;margin:0!important;grid-column:1/-1;}
+.cs-metas-v1 .cs-metas-v1-general > .cs-metas-v1-heading {
+  grid-column:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  border:0;padding:0;gap:3px;
+}
+/* Navegação mensal: somente o filho direto com botões, sem campos nem ação de salvar. */
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) {
+  grid-column:2;justify-self:end;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:4px 5px;border:1px solid var(--gm-line);border-radius:8px;background:var(--gm-field);
+}
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) button {
+  width:32px;height:32px;min-height:32px;flex:0 0 32px;padding:0!important;border:1px solid var(--gm-line);
+  background:transparent;color:var(--gm-muted);box-shadow:none;
+}
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) button:hover {background:var(--gm-hover);color:var(--gm-text);}
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) > div {min-width:128px;text-align:center;}
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) > div > :first-child {
+  font:700 13px/18px Inter,"Segoe UI",system-ui,sans-serif!important;color:var(--gm-text)!important;text-transform:none!important;margin:0!important;
+}
+.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) > div > :not(:first-child) {
+  font:400 10px/14px Inter,"Segoe UI",system-ui,sans-serif!important;color:var(--gm-muted)!important;margin:0!important;
+}
+/* Faixa dos três campos reais, sem criar indicadores fictícios. */
+.cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) {
+  display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0;padding:0;
+  border:1px solid var(--gm-line);border-radius:9px;background:var(--gm-field);
+}
+.cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) > div {
+  min-width:0;padding:13px 16px 15px;margin:0!important;
+}
+.cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) > div + div {border-left:1px solid var(--gm-line);}
+.cs-metas-v1 .cs-metas-v1-general label {display:block;font:650 11px/16px Inter,"Segoe UI",system-ui,sans-serif!important;letter-spacing:.02em;color:var(--gm-muted)!important;margin:0 0 7px!important;}
+.cs-metas-v1 .cs-metas-v1-general input {
+  height:42px!important;padding:0 11px!important;font:650 17px/23px Inter,"Segoe UI",system-ui,sans-serif!important;
+  background:var(--gm-table)!important;border-radius:7px!important;outline:none;box-shadow:none!important;
+}
+.cs-metas-v1 .cs-metas-v1-general input:focus-visible {outline:none!important;border-color:var(--gm-red)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--gm-red) 15%,transparent)!important;}
+/* Remove somente os spinners nativos: valor, type, validação e eventos intactos. */
+.cs-metas-v1 .cs-metas-v1-general input[type="number"] {-moz-appearance:textfield!important;appearance:textfield!important;}
+.cs-metas-v1 .cs-metas-v1-general input[type="number"]::-webkit-inner-spin-button,
+.cs-metas-v1 .cs-metas-v1-general input[type="number"]::-webkit-outer-spin-button {-webkit-appearance:none!important;appearance:none!important;margin:0!important;}
+.cs-metas-v1 .cs-metas-v1-general > div:has(.cs-metas-v1-save) {display:flex;justify-content:flex-end;align-items:center;gap:10px;}
+.cs-metas-v1 .cs-metas-v1-general .cs-metas-v1-save {min-height:38px;height:38px;padding:0 16px!important;border:1px solid var(--gm-red);border-radius:7px;}
+.cs-metas-v1 .cs-metas-v1-history .cs-metas-v1-note {margin-bottom:14px;}
+.cs-metas-v1 .cs-metas-v1-history table {table-layout:fixed;min-width:550px;}
+.cs-metas-v1 .cs-metas-v1-history th:first-child {width:36%;}
+.cs-metas-v1 .cs-metas-v1-history th:nth-child(2) {width:26%;}
+.cs-metas-v1 .cs-metas-v1-history th:nth-child(3),.cs-metas-v1 .cs-metas-v1-history th:nth-child(4) {width:19%;}
+.cs-metas-v1 .cs-metas-v1-history td {padding:11px 14px!important;}
+.cs-metas-v1 .cs-metas-v1-history tbody tr {transition:background-color .15s ease;}
+.cs-metas-v1 .cs-metas-v1-history tbody tr:hover td:first-child {color:var(--gm-red)!important;}
+@media(max-width:760px){
+  .cs-metas-v1 .cs-metas-v1-general {grid-template-columns:minmax(0,1fr);gap:13px;}
+  .cs-metas-v1 .cs-metas-v1-general > .cs-metas-v1-heading,.cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) {grid-column:1;}
+  .cs-metas-v1 .cs-metas-v1-general > div:has(button):not(:has(input,.cs-metas-v1-save)) {justify-self:stretch;}
+  .cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) {grid-template-columns:1fr;}
+  .cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) > div + div {border-left:0;border-top:1px solid var(--gm-line);}
+}
+@media(max-width:640px){
+  .cs-metas-v1 .cs-metas-v1-card {padding:14px!important;}
+  .cs-metas-v1 .cs-metas-v1-general > div:has(input):not(:has(button)) > div {padding:11px 12px 13px;}
+}
+/* CS_DASH_METAS_ACABAMENTO_V11_END */

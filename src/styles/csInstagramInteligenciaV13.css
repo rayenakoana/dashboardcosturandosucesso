@@ -1,0 +1,275 @@
+/*
+ CS DASH — INSTAGRAM INTELIGENCIA V13
+ Referencia: Visao Geral aprovada
+ Fonte: Inter
+ Glow azul: valores originais V32
+ Estados: verde, amarelo, vermelho e neutro
+*/
+
+/* PAINEL EXTERNO */
+
+.cs-ig26 .cs-ig26__intelligence {
+  position: relative;
+  padding: 19px 20px 20px;
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(
+      115deg,
+      #151B27,
+      #0B1824
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 6px 22px rgba(0,0,0,.10);
+}
+
+/* CABECALHO */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 17px;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__panel-heading h2 {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  color: #F5F7FB;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__panel-heading p {
+  margin: 5px 0 0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11.5px;
+  color: #9DB4C9;
+  line-height: 1.5;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__panel-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(126,151,182,.28);
+  background: rgba(13,24,37,.65);
+  color: #D5E1ED;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* GRADE DOS QUATRO CARDS */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 14px;
+}
+
+/* SUPERFICIE EXECUTIVA */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight {
+  --status-rgb: 143,168,183;
+  --status-color: #8FA8B7;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 205px;
+  padding: 17px 17px 15px;
+
+  border: 1px solid rgba(var(--status-rgb),.25);
+  border-left: 2px solid
+    rgba(var(--status-rgb),.72);
+  border-radius: 9px;
+
+  background:
+    radial-gradient(
+      ellipse 85% 100% at 0% 0%,
+      rgba(var(--status-rgb),.045),
+      transparent 75%
+    ),
+    linear-gradient(140deg,#171D29,#0C1623);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+/* ESTADOS SEMANTICOS */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight--green {
+  --status-rgb: 18,217,149;
+  --status-color: #12D995;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight--amber {
+  --status-rgb: 245,164,54;
+  --status-color: #F5A436;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight--red {
+  --status-rgb: 247,48,78;
+  --status-color: #F7304E;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight--neutral {
+  --status-rgb: 143,168,183;
+  --status-color: #8FA8B7;
+}
+
+/* INDICACAO DO ESTADO */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight > small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--status-color);
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .025em;
+  line-height: 1.4;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight > small svg {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  padding: 5px;
+  border-radius: 7px;
+  background: rgba(var(--status-rgb),.11);
+  color: var(--status-color);
+}
+
+/* TITULO E LEITURA */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight h3 {
+  margin: 0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+  color: #F5F7FB;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight > p {
+  margin: 0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.6;
+  color: #C9D7E4;
+  overflow-wrap: anywhere;
+}
+
+/* RODAPE */
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid
+    rgba(126,151,182,.15);
+
+  color: #9EB4C8;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 10px;
+
+  border: 1px solid rgba(126,151,182,.35);
+  border-radius: 6px;
+  background: rgba(13,24,37,.60);
+  color: #D5E2EE;
+
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__insight footer button:hover,
+.cs-ig26 .cs-ig26__intelligence
+.cs-ig26__panel-heading button:hover {
+  border-color: rgba(247,48,78,.60);
+  background: rgba(247,48,78,.10);
+  color: #FFFFFF;
+}
+
+.cs-ig26 .cs-ig26__intelligence button:focus-visible {
+  outline: 2px solid #F7304E;
+  outline-offset: 2px;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1450px) {
+  .cs-ig26 .cs-ig26__intelligence
+  .cs-ig26__insight-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-ig26 .cs-ig26__intelligence {
+    padding: 15px 13px 16px;
+  }
+
+  .cs-ig26 .cs-ig26__intelligence
+  .cs-ig26__panel-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 580px) {
+  .cs-ig26 .cs-ig26__intelligence
+  .cs-ig26__insight-grid {
+    grid-template-columns: 1fr;
+  }
+}

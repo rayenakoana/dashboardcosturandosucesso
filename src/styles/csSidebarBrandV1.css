@@ -1,0 +1,28 @@
+/* Marca CS Dash V1 — escopo exclusivo do cabeçalho do AppSidebar. */
+.cs-sidebar-executive-v1 .cs-brand-lockup-v1 {
+  display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0;
+}
+.cs-sidebar-executive-v1 .cs-brand-symbol-v1 {
+  display: block; width: 39px; height: 30px; object-fit: contain; flex: 0 0 39px;
+}
+.cs-sidebar-executive-v1 .cs-brand-type-v1 { min-width: 0; flex: 1; max-width: 125px; }
+.cs-sidebar-executive-v1 .cs-brand-word-v1 {
+  display: block; width: 100%; height: auto; max-height: 23px; object-fit: contain;
+}
+.cs-sidebar-executive-v1 .cs-brand-sub-v1 {
+  display: block; margin-top: 3px; color: var(--cs-nav-text);
+  font-family: Inter, system-ui, sans-serif; font-size: 8px; font-weight: 600;
+  line-height: 11px; letter-spacing: .025em; white-space: nowrap;
+}
+.cs-sidebar-executive-v1 .cs-brand-expand-v1 {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 32px; border-radius: 6px; background: transparent;
+  transition: background-color 150ms ease;
+}
+.cs-sidebar-executive-v1 .cs-brand-expand-v1:hover { background: var(--cs-nav-hover); }
+.cs-sidebar-executive-v1 .cs-brand-expand-v1:focus-visible {
+  outline: 2px solid var(--cs-nav-red); outline-offset: 1px;
+}
+.cs-sidebar-executive-v1 .cs-brand-expand-v1 .cs-brand-symbol-v1 {
+  width: 34px; height: 27px; flex-basis: 34px;
+}

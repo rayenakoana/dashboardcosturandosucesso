@@ -1,0 +1,264 @@
+/*
+ CS DASH — INSTAGRAM GRAFICOS V11
+ Identidade: Executivo CS — Glass Sutil
+ Referencia: Visao Geral V32/V41
+ Efeito azul original, sem novas cores estruturais.
+*/
+
+/* PAINEIS DOS DOIS GRAFICOS */
+
+.cs-ig26 .cs-ig26__charts-two {
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cs-ig26 .cs-ig26__charts-two > .cs-ig26__chart {
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(
+      115deg,
+      #151B27,
+      #0B1824
+    );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 6px 22px rgba(0,0,0,.10);
+}
+
+/* CABECALHOS EM INTER */
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__panel-heading h2 {
+  margin: 0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  line-height: 1.4;
+  color: #F5F7FB;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__panel-heading > span {
+  color: #9BB5CA;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* LEGENDAS */
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px 17px;
+  min-height: 24px;
+  margin: 5px 0 12px;
+  color: #C3D2E0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__legend i {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+}
+
+/* EIXOS, GRADE E TOOLTIP */
+
+.cs-ig26 .cs-ig26__charts-two
+.recharts-cartesian-axis-tick text {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.recharts-cartesian-grid line {
+  stroke: #344558;
+  stroke-opacity: .42;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.recharts-default-tooltip {
+  background: #101D2B !important;
+  border: 1px solid rgba(126,151,182,.32) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11px;
+}
+
+/* NOTAS EXPLICATIVAS */
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__scale-note,
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__chart-source-note {
+  margin: 11px 0 0;
+  color: #91AAC0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  font-weight: 450;
+  line-height: 1.5;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__scale-note {
+  text-align: center;
+}
+
+/* GRAFICO DE GANHOS E PERDAS */
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gains-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gains-chart {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* PAINEL RESUMO DE MOVIMENTACAO */
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 0 0 148px;
+  width: 148px;
+  min-width: 0;
+  gap: 4px;
+  padding: 16px 14px;
+
+  border: 1px solid rgba(105,132,166,.25);
+  border-radius: 9px;
+
+  background:
+    linear-gradient(140deg,#171D29,#0C1623);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals small {
+  display: block;
+  margin-bottom: 11px;
+  color: #9EB4CA;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .065em;
+  line-height: 1.35;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals b {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals b.cs-ig26__pos {
+  color: #12D995;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals b.cs-ig26__neg {
+  color: #F7304E;
+}
+
+.cs-ig26 .cs-ig26__charts-two
+.cs-ig26__gain-totals span {
+  color: #A5BBD0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1350px) {
+  .cs-ig26 .cs-ig26__charts-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-ig26 .cs-ig26__charts-two
+  > .cs-ig26__chart {
+    padding: 15px 12px 17px;
+  }
+
+  .cs-ig26 .cs-ig26__charts-two
+  .cs-ig26__gains-layout {
+    flex-direction: column;
+  }
+
+  .cs-ig26 .cs-ig26__charts-two
+  .cs-ig26__gain-totals {
+    flex: 1 1 auto;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 12px;
+  }
+
+  .cs-ig26 .cs-ig26__charts-two
+  .cs-ig26__gain-totals small {
+    width: 100%;
+  }
+
+  .cs-ig26 .cs-ig26__charts-two
+  .cs-ig26__gain-totals span {
+    margin: 0;
+  }
+}

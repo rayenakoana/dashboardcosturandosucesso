@@ -1,5 +1,8 @@
 import { useState, useMemo, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
+import { authHeader } from "@/lib/apiClient";
 import { EmailMarketingSection } from "@/components/EmailMarketingSection";
+import { MetaAdsExecutiveCS } from "@/components/MetaAdsExecutiveCS";
 import { GlassCard } from "@/components/GlassCard";
 import { KPICard } from "@/components/KPICard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,11 +52,12 @@ function AIAnalysisPanel({
     setError("");
     try {
       const prompt = buildPrompt();
+      const auth = await authHeader();
       const res = await fetch("/api/claude", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...auth, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-6",
+          model: "claude-sonnet-5-5",
           max_tokens: 900,
           messages: [{ role: "user", content: prompt }],
         }),
@@ -82,11 +86,12 @@ function AIAnalysisPanel({
       setLoading(true);
       try {
         const prompt = buildPrompt();
+        const auth = await authHeader();
         const res = await fetch("/api/claude", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { ...auth, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "claude-sonnet-4-6",
+            model: "claude-sonnet-5-5",
             max_tokens: 900,
             messages: [{ role: "user", content: prompt }],
           }),
@@ -250,7 +255,8 @@ const P2 = "hsl(355 82% 51% / 0.5)";
 const MUTED = "hsl(0 0% 60%)";
 
 type Tab = "meta" | "wpp" | "instagram" | "email";
-interface Props { from: string; to: string; }
+const VALID_TABS: Tab[] = ["meta", "instagram", "email"];
+interface Props { from: string; to: string; metaPeriodControls?: React.ReactNode; }
 
 function SubTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -268,14 +274,24 @@ const ACCOUNT_LABEL: Record<string, string> = {
 type SortKey = "eng" | "like_count" | "comments_count" | "shares" | "saved" | "reach" | "views" | "taxaEng" | "posted_at";
 type SortDir = "asc" | "desc";
 
-export function MarketingSection({ from, to }: Props) {
-  const [tab, setTab] = useState<Tab>("meta");
+export function MarketingSection({ from, to, metaPeriodControls }: Props) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get("tab") as Tab | null;
+  const tab: Tab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : "meta";
+
+  function setTab(value: Tab) {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.set("tab", value);
+      return next;
+    }, { replace: true });
+  }
   const [igAccount, setIgAccount] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("eng");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [showAllPosts, setShowAllPosts] = useState(false);
 
-  const { data: metaData = [], isLoading: loadingMeta } = useMetaAdsInsights(from, to);
+  const { data: metaData = [], isLoading: loadingMeta, isError: erroMeta } = useMetaAdsInsights(from, to);
   const { data: wppData,        isLoading: loadingWpp  } = useWppCampanhasResumo(from, to);
   const { data: postsData = [], isLoading: loadingIG   } = useInstagramPostInsights(from, to);
   const { data: dailyData = []                          } = useInstagramAccountDaily(from, to);
@@ -311,35 +327,10 @@ export function MarketingSection({ from, to }: Props) {
     return Object.values(m).sort((a,b) => b.spend - a.spend);
   }, [metaData]);
 
-  const metaChartData = porCampanha.slice(0,6).map(c => ({
-    name: c.name.length > 20 ? c.name.slice(0,18)+"…" : c.name,
-    Investido: parseFloat(c.spend.toFixed(2)),
-    Leads: c.leads,
-  }));
-
   // Meta — métricas extras
   const metaCTR      = metaTotais.impressions > 0 ? (metaTotais.clicks / metaTotais.impressions) * 100 : 0;
   const metaCPC      = metaTotais.clicks > 0 ? metaTotais.spend / metaTotais.clicks : 0;
   const metaFreqMedia = metaTotais.reach && metaTotais.reach > 0 ? metaTotais.impressions / metaTotais.reach : 0;
-
-  // Tendência diária — agrupa por date_start
-  const metaTendencia = useMemo(() => {
-    const byDay: Record<string, { date: string; spend: number; leads: number; impressions: number; clicks: number }> = {};
-    metaData.forEach(r => {
-      const d = r.date_start;
-      if (!byDay[d]) byDay[d] = { date: d, spend: 0, leads: 0, impressions: 0, clicks: 0 };
-      byDay[d].spend       += r.spend || 0;
-      byDay[d].leads       += r.leads || 0;
-      byDay[d].impressions += r.impressions || 0;
-      byDay[d].clicks      += r.clicks || 0;
-    });
-    return Object.values(byDay).sort((a,b) => a.date.localeCompare(b.date)).map(d => ({
-      ...d,
-      ctr: d.impressions > 0 ? parseFloat(((d.clicks/d.impressions)*100).toFixed(2)) : 0,
-      cpl: d.leads > 0 ? parseFloat((d.spend/d.leads).toFixed(2)) : 0,
-      date: d.date.slice(5), // "MM-DD"
-    }));
-  }, [metaData]);
 
   // Por campanha enriquecido com CTR e badge
   const porCampanhaRich = useMemo(() => porCampanha.map(c => {
@@ -639,6 +630,7 @@ Benchmarks do setor educação B2B Brasil: ROAS > 3×, CPL < R$ 80, CTR > 1.5%, 
 
   return (
     <div className="space-y-4">
+      {tab !== "meta" && (<>
       {/* Header */}
       <div className="flex items-center gap-2">
         <TrendingUp className="h-3.5 w-3.5 text-primary" />
@@ -651,7 +643,6 @@ Benchmarks do setor educação B2B Brasil: ROAS > 3×, CPL < R$ 80, CTR > 1.5%, 
       <div className="flex gap-1 p-1 rounded-xl border border-border bg-card/40 w-fit">
         {([
           { key:"meta",      label:"Meta Ads",      Icon:Megaphone     },
-          { key:"wpp",       label:"WPP Campanhas", Icon:MessageCircle },
           { key:"instagram", label:"Instagram",     Icon:Instagram     },
           { key:"email",     label:"E-mail",        Icon:Mail          },
         ] as {key:Tab;label:string;Icon:any}[]).map(({key,label,Icon}) => (
@@ -664,151 +655,19 @@ Benchmarks do setor educação B2B Brasil: ROAS > 3×, CPL < R$ 80, CTR > 1.5%, 
         ))}
       </div>
 
-      {/* ── META ADS ── */}
-      {tab==="meta" && (
-        <div className="space-y-4">
+      </>)}
 
-          {/* KPIs linha 1 */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {loadingMeta ? Array.from({length:4}).map((_,i) => <Skeleton key={i} className="h-[90px] rounded-xl"/>) : (<>
-              <KPICard title="Investido (Ads)"
-                value={`R$ ${metaTotais.spend.toLocaleString("pt-BR",{maximumFractionDigits:0})}`}
-                subtitle="Total no período" icon={DollarSign}/>
-              <KPICard title="Leads Gerados"
-                value={metaTotais.leads.toLocaleString("pt-BR")}
-                subtitle={`CPL R$ ${metaCPL.toFixed(0)}`}
-                icon={Users}/>
-              <KPICard title="Compras (Meta)"
-                value={metaTotais.purchases.toLocaleString("pt-BR")}
-                subtitle={`R$ ${metaTotais.purchase_value.toLocaleString("pt-BR",{maximumFractionDigits:0})} receita`}
-                icon={BarChart2}/>
-              <KPICard title="ROAS"
-                value={`${metaROAS.toFixed(2)}×`}
-                subtitle={`${fmt(metaTotais.impressions)} impressões`}
-                icon={TrendingUp} accent={metaROAS>=3?"gold":"red"}/>
-            </>)}
-          </div>
-
-          {/* KPIs linha 2 — CTR / CPC / Alcance / Frequência */}
-          {!loadingMeta && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <KPICard title="CTR"
-                value={`${metaCTR.toFixed(2)}%`}
-                subtitle="cliques ÷ impressões"
-                icon={TrendingUp} accent={metaCTR>=1?"gold":"red"}/>
-              <KPICard title="CPC"
-                value={`R$ ${metaCPC.toFixed(2)}`}
-                subtitle="custo por clique"
-                icon={DollarSign}/>
-              <KPICard title="Alcance"
-                value={fmt(metaTotais.reach ?? 0)}
-                subtitle="pessoas únicas"
-                icon={Users}/>
-              <KPICard title="Frequência"
-                value={`${metaFreqMedia.toFixed(1)}×`}
-                subtitle="impressões ÷ alcance"
-                icon={BarChart2} accent={metaFreqMedia>3?"red":undefined}/>
-            </div>
-          )}
-
-          {/* Tendência diária */}
-          {!loadingMeta && metaTendencia.length > 1 && (
-            <GlassCard>
-              <SubTitle>Tendência diária — Investido, Leads e CTR</SubTitle>
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={metaTendencia} margin={{left:0,right:16}}>
-                  <XAxis dataKey="date" tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}/>
-                  <YAxis yAxisId="brl" tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}
-                    tickFormatter={v=>`R$${(v/1000).toFixed(0)}k`}/>
-                  <YAxis yAxisId="leads" orientation="right" tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}/>
-                  <Tooltip {...TT} formatter={(v:number,name:string) =>
-                    name==="Investido" ? `R$ ${v.toLocaleString("pt-BR")}` :
-                    name==="CTR" ? `${v}%` : v}/>
-                  <Legend wrapperStyle={{fontSize:11,color:MUTED}}/>
-                  <Line yAxisId="brl"   type="monotone" dataKey="spend"  name="Investido"
-                    stroke={P}  strokeWidth={2} dot={false}/>
-                  <Line yAxisId="leads" type="monotone" dataKey="leads"  name="Leads"
-                    stroke="hsl(210 70% 55%)" strokeWidth={2} dot={false}/>
-                  <Line yAxisId="leads" type="monotone" dataKey="ctr"    name="CTR"
-                    stroke="hsl(140 60% 45%)" strokeWidth={1.5} dot={false} strokeDasharray="4 2"/>
-                </LineChart>
-              </ResponsiveContainer>
-            </GlassCard>
-          )}
-
-          {/* Gráfico Investido × Leads por campanha */}
-          {!loadingMeta && metaChartData.length > 0 && (
-            <GlassCard>
-              <SubTitle>Investido × Leads por Campanha</SubTitle>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={metaChartData} margin={{left:0,right:8}}>
-                  <XAxis dataKey="name" tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}/>
-                  <YAxis yAxisId="left"  tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}
-                    tickFormatter={v=>`R$${(v/1000).toFixed(0)}k`}/>
-                  <YAxis yAxisId="right" orientation="right" tick={{fill:MUTED,fontSize:10}} tickLine={false} axisLine={false}/>
-                  <Tooltip {...TT} formatter={(v:number,name:string) =>
-                    name==="Investido" ? `R$ ${v.toLocaleString("pt-BR")}` : v}/>
-                  <Legend wrapperStyle={{fontSize:11,color:MUTED}}/>
-                  <Bar yAxisId="left"  dataKey="Investido" fill={P}  radius={[4,4,0,0]} opacity={0.85}/>
-                  <Bar yAxisId="right" dataKey="Leads"     fill="hsl(210 70% 55%)" radius={[4,4,0,0]} opacity={0.7}/>
-                </BarChart>
-              </ResponsiveContainer>
-            </GlassCard>
-          )}
-
-          {/* Tabela enriquecida por campanha */}
-          {!loadingMeta && porCampanhaRich.length > 0 && (
-            <GlassCard>
-              <SubTitle>Detalhamento por Campanha</SubTitle>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-border">
-                      {["Campanha","Investido","Leads","CPL","CTR","ROAS","Status"].map(h => (
-                        <th key={h} className={cn("py-2 text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60",
-                          h==="Campanha"?"text-left pr-3":"text-right pr-3")}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {porCampanhaRich.map((c,i) => (
-                      <tr key={i} className="border-b border-border/40 hover:bg-muted/10 transition-colors">
-                        <td className="py-2 pr-3 font-medium text-foreground max-w-[180px] truncate">{c.name}</td>
-                        <td className="py-2 pr-3 text-right text-muted-foreground">{brl(c.spend)}</td>
-                        <td className="py-2 pr-3 text-right font-semibold text-foreground">{c.leads}</td>
-                        <td className="py-2 pr-3 text-right text-muted-foreground">{c.cpl>0?brl(c.cpl):"—"}</td>
-                        <td className={cn("py-2 pr-3 text-right",c.ctr>=1?"text-emerald-400":c.ctr>0?"text-amber-400":"text-muted-foreground/40")}>
-                          {c.ctr>0?`${c.ctr.toFixed(2)}%`:"—"}</td>
-                        <td className={cn("py-2 pr-3 text-right font-semibold",
-                          c.roas>=4?"text-emerald-400":c.roas>=2?"text-sky-400":c.roas>0?"text-amber-400":"text-muted-foreground/40")}>
-                          {c.roas>0?`${c.roas.toFixed(1)}×`:"—"}</td>
-                        <td className="py-2 pr-3 text-right">
-                          <span className={cn("text-[9px] px-2 py-0.5 rounded-full font-semibold", c.badgeColor)}>
-                            {c.badge}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </GlassCard>
-          )}
-
-          {/* Análise IA */}
-          {!loadingMeta && metaTotais.spend > 0 && (
-            <GlassCard>
-              <SubTitle>Análise & Insights — Meta Ads</SubTitle>
-              <AIAnalysisPanel section="Meta Ads" buildPrompt={buildPromptMeta} />
-            </GlassCard>
-          )}
-
-          {!loadingMeta && metaData.length===0 && (
-            <div className="text-center text-muted-foreground text-sm py-8">
-              Sem dados do Meta Ads no período.
-            </div>
-          )}
-        </div>
+      {/* ── META ADS EXECUTIVO CS · Prototipo V1 ── */}
+      {tab === "meta" && (
+        <MetaAdsExecutiveCS
+          periodControls={metaPeriodControls}
+          data={erroMeta ? [] : metaData}
+          loading={loadingMeta}
+          error={erroMeta ? "Não foi possível carregar e conferir todos os registros de Meta Ads. Os totais não serão exibidos até uma nova consulta completa." : undefined}
+          from={from}
+          to={to}
+          analysis={!erroMeta && metaData.some(r => r.date_start >= from && r.date_start <= to) && metaTotais.spend > 0 ? <AIAnalysisPanel section="Meta Ads" buildPrompt={buildPromptMeta} /> : undefined}
+        />
       )}
 
       {/* ── WPP ── */}

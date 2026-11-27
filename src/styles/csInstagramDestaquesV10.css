@@ -1,0 +1,350 @@
+/*
+ CS DASH — INSTAGRAM DESTAQUES V10
+ Referencia: Visao Geral e Instagram aprovado.
+ Fonte Inter, Glass Sutil, azul original.
+ Somente apresentacao. Dados preservados.
+*/
+
+/* PAINEL EXTERNO */
+
+.cs-ig26 .cs-ig26__panel:has(> .cs-ig26__highlights) {
+  border: 1px solid rgba(117,143,172,.18);
+  border-left: 3px solid #F7304E;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20,60,105,.17),
+      transparent 78%
+    ),
+    linear-gradient(115deg,#151B27,#0B1824);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.035),
+    0 6px 22px rgba(0,0,0,.10);
+}
+
+.cs-ig26 .cs-ig26__panel:has(> .cs-ig26__highlights)
+.cs-ig26__panel-heading h2 {
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: .01em;
+  color: #F5F7FB;
+}
+
+/* GRADE E CARDS */
+
+.cs-ig26 .cs-ig26__highlights {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+
+.cs-ig26 .cs-ig26__highlights
+.cs-ig26__highlight {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 318px;
+  padding: 16px;
+  border: 1px solid rgba(105,132,166,.22);
+  border-radius: 10px;
+  background:
+    linear-gradient(140deg,#171D29,#0C1623);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.045),
+    0 4px 15px rgba(0,0,0,.10);
+}
+
+.cs-ig26 .cs-ig26__highlight h3 {
+  margin: 0 0 15px;
+  color: #F5F7FB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* CAPAS E CONTEUDO */
+
+.cs-ig26 .cs-ig26__highlight-content {
+  display: grid;
+  grid-template-columns: 94px minmax(0,1fr);
+  align-items: start;
+  gap: 13px;
+  min-width: 0;
+}
+
+.cs-ig26 .cs-ig26__highlight-content
+.cs-ig26__thumb {
+  position: relative;
+  display: flex;
+  width: 94px;
+  height: 148px;
+  min-width: 94px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid rgba(126,151,182,.32);
+  border-radius: 7px;
+  background: #0A1721;
+}
+
+.cs-ig26 .cs-ig26__highlight-content
+.cs-ig26__thumb img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.cs-ig26 .cs-ig26__highlight-content > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cs-ig26 .cs-ig26__highlight-content b {
+  color: #F5F7FB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: clamp(23px,1.55vw,28px);
+  font-weight: 780;
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-ig26 .cs-ig26__highlight-content small {
+  color: #9EB5C9;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.cs-ig26 .cs-ig26__highlight-content p {
+  margin: 3px 0;
+  color: #DCE6EE;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+}
+
+/* TIPO DE POST E DATA */
+
+.cs-ig26 .cs-ig26__post-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #9EB5C9;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+}
+
+.cs-ig26 .cs-ig26__post-meta em {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px solid rgba(247,48,78,.30);
+  border-radius: 4px;
+  background: rgba(247,48,78,.13);
+  color: #FFACBC;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+/* ACAO SECUNDARIA */
+
+.cs-ig26 .cs-ig26__highlight-actions {
+  margin-top: 4px;
+}
+
+.cs-ig26 .cs-ig26__highlight-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 6px 10px;
+  border: 1px solid rgba(247,48,78,.45);
+  border-radius: 6px;
+  background: rgba(247,48,78,.09);
+  color: #FFC2CD;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color .16s ease,
+    background .16s ease;
+}
+
+.cs-ig26 .cs-ig26__highlight-actions a:hover {
+  border-color: #F7304E;
+  background: rgba(247,48,78,.19);
+  color: #FFFFFF;
+}
+
+.cs-ig26 .cs-ig26__highlight-actions a:focus-visible {
+  outline: 2px solid #F7304E;
+  outline-offset: 3px;
+}
+
+/* RODAPE DAS METRICAS */
+
+.cs-ig26 .cs-ig26__highlight-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(126,151,182,.18);
+}
+
+.cs-ig26 .cs-ig26__highlight-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #B8CCDD;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  font-weight: 550;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-ig26 .cs-ig26__highlight-stats svg {
+  color: #F26B84;
+  flex-shrink: 0;
+}
+
+/* MELHOR HORARIO */
+
+.cs-ig26 .cs-ig26__highlight--hour
+.cs-ig26__clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 2px 0 9px;
+  border: 1px solid rgba(247,48,78,.22);
+  border-radius: 8px;
+  background: rgba(247,48,78,.09);
+  color: #F7304E;
+}
+
+.cs-ig26 .cs-ig26__highlight--hour
+.cs-ig26__clock svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cs-ig26 .cs-ig26__highlight--hour > b {
+  color: #F5F7FB;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 28px;
+  font-weight: 780;
+  letter-spacing: -.035em;
+  line-height: 1.1;
+}
+
+.cs-ig26 .cs-ig26__highlight--hour > small {
+  margin-top: 4px;
+  color: #A9BED0;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10.5px;
+}
+
+.cs-ig26 .cs-ig26__hour-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 80px;
+  margin-top: 18px;
+}
+
+.cs-ig26 .cs-ig26__hour-bars > span {
+  flex: 1;
+  min-width: 0;
+  border-radius: 3px 3px 0 0;
+  background: #684051;
+  opacity: .76;
+}
+
+.cs-ig26 .cs-ig26__hour-bars > span.best {
+  background: #F7304E;
+  opacity: 1;
+}
+
+.cs-ig26 .cs-ig26__hour-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #91AAC1;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 9.5px;
+}
+
+.cs-ig26 .cs-ig26__highlight--hour > p {
+  width: 100%;
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(126,151,182,.18);
+  color: #9BB3C8;
+  font-family: Inter,system-ui,sans-serif;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 1480px) {
+  .cs-ig26 .cs-ig26__highlights {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .cs-ig26 .cs-ig26__highlights {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-ig26 .cs-ig26__highlights
+  .cs-ig26__highlight {
+    min-height: 290px;
+  }
+}
+
+@media (max-width: 420px) {
+  .cs-ig26 .cs-ig26__highlight-content {
+    grid-template-columns: 78px minmax(0,1fr);
+    gap: 10px;
+  }
+
+  .cs-ig26 .cs-ig26__highlight-content
+  .cs-ig26__thumb {
+    width: 78px;
+    min-width: 78px;
+    height: 124px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-ig26 .cs-ig26__highlight-actions a {
+    transition: none;
+  }
+}

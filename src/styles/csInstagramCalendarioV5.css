@@ -1,0 +1,201 @@
+/* CS Dash — Instagram V5: calendario executivo para o periodo personalizado.
+   Apenas .cs-ig26__filters--v4, sem interferir nos outros modulos. */
+.cs-ig26__filters--v4 {
+  overflow: visible;
+}
+.cs-ig26__filters--v4 .cs-ig26__custom {
+  position: relative;
+  z-index: 20;
+  gap: 10px;
+  align-items: center;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-field {
+  position: relative;
+  flex: 0 0 auto;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 13px;
+  min-width: 146px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid rgba(111, 145, 164, .31);
+  border-radius: 7px;
+  color: #829aa9;
+  background: #091923;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger.has-value {
+  color: #e8f1f5;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger svg {
+  flex: 0 0 auto;
+  color: #8aa5b4;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger:hover,
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger.is-open {
+  border-color: rgba(247,48,78,.66);
+  background: #10212d;
+}
+.cs-ig26__filters--v4 .cs-ig26__calendar-trigger:focus-visible,
+.cs-ig26__calendar-popover button:focus-visible {
+  outline: 2px solid #f7304e;
+  outline-offset: 2px;
+}
+.cs-ig26__calendar-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 120;
+  width: 298px;
+  max-width: calc(100vw - 28px);
+  padding: 14px;
+  color: #edf4f7;
+  border: 1px solid rgba(133,164,179,.34);
+  border-radius: 10px;
+  background: #0a1a25;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.055),
+    0 18px 46px rgba(0,0,0,.45),
+    0 0 0 1px rgba(0,0,0,.12);
+}
+.cs-ig26__calendar-field--end .cs-ig26__calendar-popover {
+  left: auto;
+  right: 0;
+}
+.cs-ig26__calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.cs-ig26__calendar-heading strong {
+  color: #eaf2f6;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.cs-ig26__calendar-heading button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  padding: 0;
+  color: #a5bac5;
+  border: 1px solid rgba(117,151,167,.20);
+  border-radius: 6px;
+  background: rgba(255,255,255,.025);
+  cursor: pointer;
+}
+.cs-ig26__calendar-heading button:hover {
+  color: #fff;
+  border-color: rgba(247,48,78,.5);
+}
+.cs-ig26__calendar-weekdays,
+.cs-ig26__calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.cs-ig26__calendar-weekdays {
+  margin-bottom: 5px;
+}
+.cs-ig26__calendar-weekdays span {
+  display: grid;
+  place-items: center;
+  height: 27px;
+  color: #7e9aa9;
+  font-size: 10px;
+  font-weight: 750;
+}
+.cs-ig26__calendar-days button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 31px;
+  padding: 0;
+  color: #d7e5eb;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cs-ig26__calendar-days button.is-outside {
+  color: #607886;
+}
+.cs-ig26__calendar-days button.is-today:not(.is-selected) {
+  border-color: rgba(141,171,185,.38);
+  color: #fff;
+}
+.cs-ig26__calendar-days button:hover:not(:disabled):not(.is-selected) {
+  border-color: rgba(247,48,78,.28);
+  background: rgba(247,48,78,.09);
+  color: #fff;
+}
+.cs-ig26__calendar-days button.is-selected {
+  color: #fff;
+  border-color: rgba(247,48,78,.9);
+  background: #bf2440;
+  font-weight: 750;
+}
+.cs-ig26__calendar-days button:disabled {
+  opacity: .23;
+  cursor: not-allowed;
+}
+.cs-ig26__calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(120,150,167,.17);
+}
+.cs-ig26__calendar-footer span {
+  font-size: 10px;
+  color: #819baa;
+}
+.cs-ig26__calendar-footer button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  color: #f2b2bd;
+  background: rgba(247,48,78,.085);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cs-ig26__calendar-footer button:disabled {
+  opacity: .3;
+  cursor: not-allowed;
+}
+.cs-ig26__calendar-footer button:hover:not(:disabled) {
+  background: rgba(247,48,78,.18);
+}
+@media (max-width: 760px) {
+  .cs-ig26__filters--v4 .cs-ig26__calendar-field {
+    flex: 1 1 130px;
+  }
+  .cs-ig26__filters--v4 .cs-ig26__calendar-trigger {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-ig26__filters--v4 .cs-ig26__calendar-trigger {
+    transition: none;
+  }
+}

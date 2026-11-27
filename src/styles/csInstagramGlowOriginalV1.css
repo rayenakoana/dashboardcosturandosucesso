@@ -1,0 +1,40 @@
+/*
+ CS DASH — INSTAGRAM
+ Iluminacao ORIGINAL da Visao Geral V32/V33
+
+ Mesmos valores, dimensoes e dispersao.
+ Sem reinterpretacao visual.
+*/
+
+/* Equivalente ao cs-v32-shell */
+
+.cs-ig26 {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Copia fiel do glow da Visao Geral */
+
+.cs-ig26::before {
+  content: "";
+  position: absolute;
+  top: -22px;
+  left: -20px;
+  right: -20px;
+  height: 142px;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse 60% 95% at 46% 0%,
+      rgba(20, 60, 105, .17),
+      transparent 78%
+    );
+}
+
+/* Como no cabecalho original da Visao Geral */
+
+.cs-ig26 .cs-ig26__intro--v9 {
+  box-shadow: none;
+}

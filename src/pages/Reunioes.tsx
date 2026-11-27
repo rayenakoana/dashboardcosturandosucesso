@@ -37,8 +37,8 @@ export default function Reunioes() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Performance Reuniões</h1>
-          <p className="text-muted-foreground text-sm mt-1">Acompanhamento de SDRs e comparecimento</p>
+          <h1 data-cs-typo-v3="page-title" className="text-3xl font-bold tracking-tight">Performance Reuniões</h1>
+          <p data-cs-typo-v3="page-subtitle" className="text-muted-foreground text-sm mt-1">Acompanhamento de SDRs e comparecimento</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>

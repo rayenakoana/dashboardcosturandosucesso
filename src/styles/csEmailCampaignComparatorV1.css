@@ -1,0 +1,212 @@
+/* CS Dash / Marketing E-mail · Comparador Executivo V6.2
+   Hierarquia editorial: campanha → leitura → resposta → qualidade sob demanda.
+   Alterações intencionalmente isoladas do restante do dashboard. */
+.cs-email-compare__dialog {
+  width: min(1080px, calc(100vw - 32px)) !important;
+  max-width: 1080px !important;
+  height: min(90dvh, 900px) !important;
+  max-height: min(90dvh, 900px) !important;
+  min-height: 0;
+  padding: 0 !important;
+  gap: 0 !important;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #354456 !important;
+  border-radius: 15px !important;
+  background: #0e1925 !important;
+  color: #eef4fa;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 26px 76px #0009, inset 0 1px #ffffff0a;
+}
+.cs-email-compare__dialog :is(button, a):focus-visible {
+  outline: 2px solid #8ac6f4;
+  outline-offset: 3px;
+}
+.cs-email-compare__header {
+  flex: none;
+  padding: 19px 28px 17px;
+  padding-right: 60px;
+  gap: 2px !important;
+  border-bottom: 1px solid #2b3b4d;
+  background: linear-gradient(105deg, #241e2a 0%, #141f2d 35%, #0e1925 100%);
+}
+.cs-email-compare__eyebrow {
+  display: flex; align-items: center; gap: 8px;
+  color: #e79aaa; font: 750 10px/15px Inter,system-ui,sans-serif;
+  letter-spacing: .1em;
+}
+.cs-email-compare__header h2 {
+  color: #f5f7fb;
+  font: 760 22px/28px Inter,system-ui,sans-serif !important;
+  letter-spacing: -.025em;
+  margin: 5px 0 1px;
+}
+.cs-email-compare__header p { color: #abc2d5; font: 400 11.5px/18px Inter,system-ui,sans-serif; }
+/* V6.3: nomes persistentes no cabeçalho fixo da janela. Sem sticky no corpo rolável. */
+.cs-email-compare__persistent-refs {
+  display:grid;gap:8px;margin-top:10px;min-width:0;
+}
+/* V6.3.1: uma única identificação por campanha, fixa e acionável. */
+.cs-email-compare__persistent-item {
+  display:flex;align-items:center;gap:9px;min-width:0;width:100%;text-align:left;
+  padding:7px 9px 7px 7px;border:1px solid #2b4053;border-radius:8px;
+  background:#121f2d;color:#eaf2f9;cursor:pointer;
+  transition:border-color .15s ease,background .15s ease;
+}
+.cs-email-compare__persistent-item:hover {border-color:#58738d;background:#192b3b;}
+.cs-email-compare__persistent-item .cs-email-compare__letter {width:19px;height:19px;font-size:9px;line-height:17px;}
+.cs-email-compare__persistent-copy {display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;}
+.cs-email-compare__persistent-copy > strong {
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  color:#e4f0fc;font:710 10.5px/15px Inter,system-ui,sans-serif;
+}
+.cs-email-compare__persistent-copy > small {
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  color:#8faec6;font:430 9.5px/13px Inter,system-ui,sans-serif;
+}
+.cs-email-compare__persistent-item > svg {flex:none;color:#94b5d0;opacity:.8;}
+.cs-email-compare__persistent-item:hover > svg {color:#d9eefe;opacity:1;}
+.cs-email-compare__content {
+  flex: 1 1 0% !important;
+  height: 0; /* o flex:1 define a altura real; permite a rolagem sem inflar o dialogo */
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #42566c transparent;
+  scrollbar-gutter: stable;
+  padding: 16px 28px 24px;
+}
+.cs-email-compare__toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 10px;
+}
+.cs-email-compare__toolbar > span {
+  font: 750 10px/15px Inter,system-ui,sans-serif;
+  letter-spacing: .085em; color: #85a8c6;
+}
+.cs-email-compare__toolbar button {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid #385067; border-radius: 8px;
+  background: #142334; color: #c7ddef;
+  padding: 8px 11px; font: 700 11px/16px Inter,system-ui,sans-serif;
+  transition: border-color .15s, background .15s;
+}
+.cs-email-compare__toolbar button:hover { border-color: #7997b3; background: #1b3042; color: #fff; }
+.cs-email-compare__decision {
+  margin: 12px 0 0; padding: 14px 16px 13px;
+  border: 1px solid #335068; border-radius: 10px;
+  background: linear-gradient(105deg,#152d3c 0%,#122434 53%,#112130 100%);
+}
+.cs-email-compare__decision-kicker { color: #83b5d8; font: 800 10px/15px Inter,system-ui,sans-serif; letter-spacing: .09em; }
+.cs-email-compare__decision h3 {
+  margin-top: 5px; color: #f5f9fd;
+  font: 750 15px/21px Inter,system-ui,sans-serif;
+  letter-spacing: -.01em;
+}
+.cs-email-compare__decision > p { margin-top: 4px; font: 430 11.5px/18px Inter,system-ui,sans-serif; color: #bfdaed; }
+.cs-email-compare__decision-footer {
+  border-top: 1px solid #2d4656; padding-top: 8px; margin-top: 10px;
+  display: flex; align-items: flex-start; gap: 7px;
+  font: 400 10.5px/16px Inter,system-ui,sans-serif; color: #a7bbcd;
+}
+.cs-email-compare__decision-footer svg { flex: none; margin-top: 1px; }
+.cs-email-compare__section { margin-top: 12px; padding: 15px 16px 14px; border: 1px solid #2b4155; border-radius: 10px; background: #101f2d; }
+.cs-email-compare__section-heading { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:6px; }
+.cs-email-compare__section-heading h3 { color: #f2f6fb; font: 750 16px/22px Inter,system-ui,sans-serif; }
+.cs-email-compare__section-heading span { color:#86a7c0; font: 500 10px/16px Inter,system-ui,sans-serif; }
+.cs-email-compare__response-row { padding: 12px 0 9px; }
+.cs-email-compare__response-row + .cs-email-compare__response-row { border-top: 1px solid #283d4c; }
+.cs-email-compare__response-label { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+.cs-email-compare__response-label h4 { color:#f5f8fd; font:740 12px/17px Inter,system-ui,sans-serif; }
+.cs-email-compare__response-label > span { color:#92abc0; font-size:10.5px; }
+.cs-email-compare__response-label .cs-email-compare__tie { color:#b7cde0; }
+.cs-email-compare__response-columns { display:grid; gap:14px; }
+.cs-email-compare__response-top { display:flex; align-items:center; justify-content:space-between; gap:7px; }
+.cs-email-compare__response-top strong { color:#f6f8fc; font:780 15px/20px Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.cs-email-compare__track { overflow:hidden; height:5px; border-radius:30px; background:#2c4154; margin-top:5px; }
+.cs-email-compare__fill { display:block; height:100%; border-radius:30px; }
+.cs-email-compare__fill--0 { background:#fa3159; }
+.cs-email-compare__fill--1 { background:#dca849; }
+.cs-email-compare__fill--2 { background:#74b4e9; }
+.cs-email-compare__delta-strip {
+  display:grid; grid-template-columns: 1fr 1fr 1.4fr; gap:14px;
+  align-items:center; margin-top:8px; padding:10px 0 0;
+  border-top:1px solid #2a3b4d;
+}
+.cs-email-compare__delta-strip div { display:flex; flex-direction:column; gap:2px; }
+.cs-email-compare__delta-strip span { color:#85a8c1; font-size:10px; }
+.cs-email-compare__delta-strip strong { color:#f6f9fc; font:740 12px/18px Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.cs-email-compare__delta-strip p { color:#7896ac; font-size:10px; line-height:15px; }
+.cs-email-compare__details { margin-top:12px; border:1px solid #2b4052; border-radius:10px; background:#101c2a; }
+.cs-email-compare__details-trigger {
+  display:flex; align-items:center; justify-content:space-between; width:100%;
+  text-align:left; gap:10px; padding:12px 16px;
+}
+.cs-email-compare__details-trigger > span:first-child { display:flex;flex-direction:column;gap:3px; }
+.cs-email-compare__details-trigger b { font:730 12.5px/17px Inter,system-ui,sans-serif;color:#ebf3fb; }
+.cs-email-compare__details-trigger small { color:#88a6bd; font:400 10.5px/16px Inter,system-ui,sans-serif; }
+.cs-email-compare__details-action { display:flex;align-items:center;gap:8px;color:#accbe4;font:700 10.5px/17px Inter,system-ui,sans-serif;white-space:nowrap; }
+.cs-email-compare__details-action svg { transition:transform .18s ease; }
+.cs-email-compare__details-action svg.is-open { transform:rotate(180deg); }
+.cs-email-compare__details-trigger:hover { background:#192c3b; border-radius:10px; }
+.cs-email-compare__details-body { padding:0 16px 14px; }
+.cs-email-compare__quality-header,.cs-email-compare__quality-row { display:grid;grid-template-columns:150px minmax(0,1fr) 122px;gap:14px;align-items:center; }
+.cs-email-compare__quality-header { border-top:1px solid #273c4d;padding:12px 0 6px; font:750 10px/15px Inter,system-ui,sans-serif; color:#8daec9; text-transform:uppercase;letter-spacing:.04em; }
+.cs-email-compare__quality-header > div,.cs-email-compare__quality-values { display:grid;gap:10px; }
+.cs-email-compare__quality-header b { text-align:right; }
+.cs-email-compare__quality-row {padding:8px 0; border-bottom:1px solid #26394b;}
+.cs-email-compare__quality-row > span { color:#b5cbe0;font-size:11px; }
+.cs-email-compare__quality-values strong { text-align:right; color:#f0f5fa;font:720 12px/17px Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.cs-email-compare__quality-row--volume { background:#132437; }
+.cs-email-compare__quality-difference {
+  color:#bacddd;font:680 11px/17px Inter,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;
+}
+.cs-email-compare__quality-header .cs-email-compare__quality-difference {
+  color:#93b4cf;font-size:10px;letter-spacing:0;text-transform:none;
+}
+.cs-email-compare__quality-row .cs-email-compare__quality-difference {
+  padding-right:2px;
+}
+.cs-email-compare__quality-row:hover { background:#182b3b; }
+.cs-email-compare__quality-row--volume:hover { background:#1a3043; }
+.cs-email-compare__details-note { margin-top:11px;color:#89a6bc;font:400 10.5px/16px Inter,system-ui,sans-serif; }
+.cs-email-compare__footer { margin:12px 0 0; color:#829fb6; font:400 10px/16px Inter,system-ui,sans-serif; }
+/* V6.1: mantém a seleção ativa na tabela e os estados da Visão Geral. */
+.cs-email-exec__compare-selection {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid #2a4155;border-radius:9px;background:#10202e;margin:0 0 11px}
+.cs-email-exec__compare-selection p{font:500 11px/16px Inter,system-ui,sans-serif;color:#abc4da}
+.cs-email-exec__compare-selection>div{display:flex;align-items:center;gap:11px}
+.cs-email-exec__compare-selection span{font-size:11px;color:#abc4da}
+.cs-email-exec__compare-selection button{font:700 11px/16px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #fa355c;border-radius:8px;background:#491b2b;color:#fff}
+.cs-email-exec__compare-selection button:disabled{border-color:#35495a;background:#192836;color:#8498a8;cursor:not-allowed}
+.cs-email-exec__compare-selection .cs-email-exec__compare-clear{background:transparent;color:#b5cbe0;border-color:transparent;padding:6px}
+.cs-email-exec__table-panel th.cs-email-exec__compare-select-heading,.cs-email-exec__table-panel td.cs-email-exec__compare-select-cell{width:42px;text-align:center;padding-left:11px;padding-right:3px}
+.cs-email-exec__compare-select-cell input{accent-color:#ff3058;cursor:pointer;width:14px;height:14px}
+.cs-email-exec__compare-select-cell input:disabled{opacity:.42;cursor:not-allowed}
+.cs-email-exec__table-panel tr.cs-email-exec__table-selected{background:rgba(235,53,88,.08)}
+@media (max-width:760px) {
+  .cs-email-compare__dialog{width:calc(100vw - 14px) !important;height:96dvh !important;max-height:96dvh !important;border-radius:12px !important}
+  .cs-email-compare__header{padding:16px 44px 12px 15px}
+  .cs-email-compare__header h2{font-size:19px !important;line-height:24px !important}
+  .cs-email-compare__content{padding:13px 14px 19px}
+  .cs-email-compare__response-columns{gap:7px}
+  .cs-email-compare__delta-strip{grid-template-columns:1fr 1fr}
+  .cs-email-compare__delta-strip p{grid-column:span 2}
+  .cs-email-compare__section-heading{flex-direction:column;gap:3px}
+  .cs-email-compare__quality-header,.cs-email-compare__quality-row{grid-template-columns:95px minmax(0,1fr)}
+  .cs-email-compare__quality-difference{display:none}
+  .cs-email-compare__persistent-refs{display:flex !important;overflow-x:auto;scrollbar-width:thin;gap:6px;margin-top:8px;padding-bottom:1px}
+  .cs-email-compare__persistent-item{min-width:195px;max-width:270px;flex:0 0 auto}
+  .cs-email-compare__quality-values{gap:4px}
+}
+@media (prefers-reduced-motion:reduce){.cs-email-compare__details-action svg{transition:none}}
+
+/* CS_EMAIL_COMPARE_SCROLL_V621: area rolavel real, sem scroll da pagina ao fundo. */
+@media (max-height: 560px) and (min-width: 761px) {
+  .cs-email-compare__dialog { height: calc(100dvh - 16px) !important; max-height: calc(100dvh - 16px) !important; }
+  .cs-email-compare__header { padding-top: 10px; padding-bottom: 9px; }
+}
