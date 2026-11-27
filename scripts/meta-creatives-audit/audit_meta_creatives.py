@@ -19,7 +19,7 @@ import time
 import logging
 import argparse
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 # ---------------------------------------------------------------------------
@@ -243,7 +243,7 @@ def build_report(account_info: dict, creatives: list) -> dict:
     report = {
         "poc_meta": {
             "versao": "1.0.0-poc",
-            "gerado_em": datetime.utcnow().isoformat() + "Z",
+            "gerado_em": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "conta": {
                 "id": account_info.get("id"),
                 "nome": account_info.get("name"),
