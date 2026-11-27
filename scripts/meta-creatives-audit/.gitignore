@@ -1,0 +1,11 @@
+# Credenciais – NUNCA commitar
+.env
+
+# Saídas locais
+reports/
+logs/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
