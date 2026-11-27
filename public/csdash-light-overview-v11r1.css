@@ -1,0 +1,141 @@
+
+/* CS_LIGHT_OVERVIEW_DETAIL_V11_BEGIN */
+html.light .cs-v32-shell .cs-v36-marketing.cs-v36-marketing {
+  background: linear-gradient(115deg,#ffffff,#f4f7fb) !important;
+  border-color: #cbd5e1 !important;
+  color: #172536 !important;
+  box-shadow: 0 4px 14px rgba(31,45,65,.055) !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric {
+  border-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-name,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-meta,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric small,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-marketing-foot,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-marketing-foot > span:first-child {
+  color: #52677d !important;
+  -webkit-text-fill-color: #52677d !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric strong,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-marketing-foot strong {
+  color: #172536 !important;
+  -webkit-text-fill-color: #172536 !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric[data-tone="positive"] strong,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric[data-tone="positive"] small {
+  color: #15803d !important;
+  -webkit-text-fill-color: #15803d !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric[data-tone="negative"] strong,
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-metric[data-tone="negative"] small {
+  color: #b91c3a !important;
+  -webkit-text-fill-color: #b91c3a !important;
+}
+html.light .cs-v32-shell .cs-v36-marketing .cs-v36-marketing-foot {
+  border-top-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell .cs-intel-v35-source-notes {
+  border-top-color: #cbd5e1 !important;
+  color: #52677d !important;
+}
+html.light .cs-v32-shell .cs-intel-v35-source-notes > summary,
+html.light .cs-v32-shell .cs-intel-v35-source-notes > p {
+  color: #52677d !important;
+  -webkit-text-fill-color: #52677d !important;
+}
+html.light .cs-v32-shell .cs-intel-v35-source-notes > summary::after {
+  color: #d51c40 !important;
+  -webkit-text-fill-color: #d51c40 !important;
+}
+
+/* Consultas adicionais: estados neutro, hover e ativo. */
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-queries,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail {
+  border-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-queries > span,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail > div:first-child > p {
+  color: #52677d !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-queries button {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #34485d !important;
+  box-shadow: none !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-queries button:not([aria-pressed="true"]):hover {
+  background: #edf2f7 !important;
+  border-color: #94a3b8 !important;
+  color: #172536 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-queries button[aria-pressed="true"] {
+  background: #fce7eb !important;
+  border-color: #d51c40 !important;
+  color: #b91c3a !important;
+}
+/* Superficies detalhadas: nenhum ajuste em dimensoes ou dados. */
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-plot,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-kpis > *,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board {
+  background: linear-gradient(135deg,#ffffff,#f4f7fb) !important;
+  color: #172536 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 14px rgba(31,45,65,.055) !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-plot::before {
+  background: none !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-chart-title,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v35-showup-summary strong,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-header strong,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-stage-name {
+  color: #172536 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-chart-desc,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v35-showup-summary > span,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-share,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-note,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-empty,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-chart .recharts-legend-item-text {
+  color: #52677d !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v35-showup-summary,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-note {
+  border-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .recharts-cartesian-axis-tick-value {
+  fill: #52677d !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .recharts-cartesian-grid-horizontal line,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .recharts-cartesian-grid-vertical line {
+  stroke: #dbe3ec !important;
+}
+/* Etapas: preservar cores e larguras dos preenchimentos. */
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-row {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-intel-v34-funnel-row .cs-intel-v34-funnel-track,
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board :is(div,span):has(> :is(div,span)[style*="width"]) {
+  background: #e1e7ef !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+/* KPIs de conversao: manter a semantica de positivo/negativo. */
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board .cs-v36-metric {
+  border-color: #cbd5e1 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board :is(.cs-v36-name,.cs-v36-meta,small) {
+  color: #52677d !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board .cs-v36-metric strong {
+  color: #172536 !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board .cs-v36-metric[data-tone="positive"] small {
+  color: #15803d !important;
+}
+html.light .cs-v32-shell.cs-v32-shell .cs-intel-v34-detail .cs-v36-board .cs-v36-metric[data-tone="negative"] small {
+  color: #b91c3a !important;
+}
+/* CS_LIGHT_OVERVIEW_DETAIL_V11_END */
