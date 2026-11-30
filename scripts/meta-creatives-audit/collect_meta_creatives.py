@@ -328,7 +328,7 @@ class ImageRecoveryPipeline:
         if len(candidates) == 1:
             return candidates[0]
 
-        valid = [c for c in candidates if c.width > _MIN_ACCEPTABLE_DIM or c.height > _MIN_ACCEPTABLE_DIM]
+        valid = [c for c in candidates if min(c.width, c.height) >= 300]
         pool = valid if valid else candidates
         return max(pool, key=lambda r: r.pixel_area)
 
