@@ -1,4 +1,4 @@
-# Meta Ads Creatives Audit – POC v2
+# Meta Ads Creatives Audit – POC v2.1
 
 Script de auditoria de criativos de anúncios da Meta (Facebook/Instagram).  
 Versão da API: **v25.0** (padrão; configurável via `META_API_VERSION`).
@@ -9,7 +9,7 @@ Versão da API: **v25.0** (padrão; configurável via `META_API_VERSION`).
 
 | Arquivo | Descrição |
 |---|---|
-| `audit_meta_creatives.py` | Script principal v2 |
+| `audit_meta_creatives.py` | Script principal v2.1 |
 | `test_audit_static.py` | Testes estáticos (sem credenciais reais) |
 | `requirements.txt` | Dependências Python |
 | `.env.example` | Template de variáveis de ambiente |
@@ -30,14 +30,19 @@ Versão da API: **v25.0** (padrão; configurável via `META_API_VERSION`).
 ## Segurança
 
 - Autenticação via `Authorization: Bearer` (token nunca em URL ou parâmetro).
-- Token nunca registrado em log, nem parcialmente.
-- URLs são sanitizadas (sem query params) antes do log.
-- Exceções e respostas de erro são sanitizadas antes do log.
-- Redirecionamentos para domínios externos são bloqueados.
+- Token nunca registrado em log nem em relatório, nem parcialmente.
+- URLs sanitizadas (sem query params) em logs **e** no relatório JSON.
+- Erros e respostas sanitizados antes do log e do relatório.
+- Redirecionamentos para domínios externos bloqueados.
 - Download de capas via sessão HTTP **separada**, sem credenciais Meta.
+- Download de capas: HTTPS obrigatório, host autorizado, sem IPs privados/loopback.
+- Validação completa com Pillow (`img.load()`): integridade + dimensões.
+- Fallback `thumbnail_url` → `image_url` se a primeira falhar ou resolução insuficiente.
 - Arquivos temporários excluídos após cada validação de capa.
 - Número máximo de requisições e paginações limitado por constante.
+- Tempo máximo de execução: 300 segundos.
 - Sem criação de arquivo `.env` com credenciais.
+- URLs assinadas de CDN não aparecem no relatório JSON.
 
 ---
 
@@ -57,26 +62,26 @@ export META_API_VERSION='v25.0'
 
 ## Instalação (VPS – diretório isolado)
 
-### Passo 1 – Baixar exclusivamente a POC
+### Passo 1 – Baixar exclusivamente a POC usando o commit exato
 
 ```bash
-mkdir -p ~/meta-audit-poc && cd ~/meta-audit-poc
+mkdir -p /home/ubuntu/csdash-meta-creatives-poc && cd /home/ubuntu/csdash-meta-creatives-poc
 
 git clone \
   --filter=blob:none \
   --no-checkout \
-  --depth=1 \
-  --branch feature/meta-ads-creatives-poc-v1 \
   https://github.com/rayenakoana/dashboardcosturandosucesso.git \
   repo
 
 cd repo
 git sparse-checkout init --cone
 git sparse-checkout set scripts/meta-creatives-audit
-git checkout feature/meta-ads-creatives-poc-v1
+git checkout COMMIT_HASH_AQUI
 
 cd scripts/meta-creatives-audit
 ```
+
+> Substitua `COMMIT_HASH_AQUI` pelo hash completo informado na entrega.
 
 ### Passo 2 – Criar ambiente virtual isolado
 
@@ -103,24 +108,22 @@ python3 audit_meta_creatives.py --dry-run
 python3 audit_meta_creatives.py
 ```
 
+### Com período explícito de insights
+
+```bash
+python3 audit_meta_creatives.py --insights-since 2026-06-01 --insights-until 2026-11-30
+```
+
 ### Opções disponíveis
 
 ```
---dry-run              Valida credenciais sem buscar anúncios
---limit N              Número de anúncios (padrão: 5)
---skip-thumbnails      Pula validação de capas
---skip-metrics         Pula coleta de métricas
---output-dir DIR       Diretório para o relatório JSON (padrão: ./reports)
-```
-
-### Exemplos
-
-```bash
-# Apenas métricas, sem download de capas
-python3 audit_meta_creatives.py --skip-thumbnails
-
-# Buscar 3 anúncios, salvar em diretório customizado
-python3 audit_meta_creatives.py --limit 3 --output-dir /tmp/relatorios
+--dry-run                    Valida credenciais sem buscar anúncios
+--limit N                    Número de anúncios (padrão: 5)
+--skip-thumbnails            Pula validação de capas
+--skip-metrics               Pula coleta de métricas
+--output-dir DIR             Diretório para o relatório JSON (padrão: ./reports)
+--insights-since YYYY-MM-DD  Início do período de insights
+--insights-until YYYY-MM-DD  Fim do período de insights (usar com --insights-since)
 ```
 
 ---
@@ -134,12 +137,14 @@ Após a execução, dois arquivos são gerados:
 
 O relatório contém:
 - Informações da conta (nome, moeda, fuso horário)
-- Versão da API solicitada e reportada
-- 5 anúncios com diversidade de formato (CAROUSEL, VIDEO, IMAGE, FLEXIBLE)
-- Por anúncio: id, nome, campanha, conjunto, criativo, formato com evidência estrutural
-- Validação de capa (status HTTP, MIME, dimensões, tamanho)
-- Métricas categorizadas: `available_with_value`, `available_zero`, `no_data`, `incompatible`, `not_tested`
+- Versão da API solicitada (`api_version_requested`) e efetiva (`api_version_reported` via header `facebook-api-version`)
+- Até 5 anúncios com diversidade de formato, incluindo históricos
+- Por anúncio: id, nome, campanha, conjunto, criativo, formato com evidência estrutural, fonte do criativo (`creative` ou `adcreatives`)
+- Validação de capa: HTTP status, MIME por assinatura real, dimensões completas (Pillow), campo-fonte
+- Métricas com status e valor: `impressions`, `reach`, `inline_link_click_ctr`, `video_play_actions`, `video_view_3s`, breakdowns `age_gender`, `device`, `placement`, `placement_pos`
+- Status por métrica: `available_with_value`, `available_zero`, `no_data`, `incompatible`, `permission_error`, `temporary_error`, `not_tested`
 - Contagem total de requisições à API
+- Período de insights utilizado
 - Limitações encontradas e recomendações
 
 ---
@@ -152,16 +157,32 @@ Execute sem credenciais reais:
 python3 test_audit_static.py
 ```
 
-Cobertura dos testes:
+Cobertura dos testes (111 testes):
 - Sanitização de token em logs
-- Sanitização de URLs
-- Classificação de formato (CAROUSEL, VIDEO, IMAGE, FLEXIBLE, UNKNOWN)
-- Categorização de métricas (todos os 5 status)
-- Validação de capas (mocked): MIME, dimensões, limpeza de temporários
-- Estrutura do relatório JSON
-- Ausência de credenciais no relatório
-- Inicialização segura do MetaAPIClient (Bearer, sem token em URL)
-- Seleção diversificada de anúncios
+- Sanitização e strip de URLs (incluindo CDN assinadas)
+- Classificação de erros API: `permission_error`, `temporary_error`, `incompatible`
+- Validação de host de mídia: `_is_authorized_media_host`, `_check_media_url`
+- Bloqueio de IPs privados: `_is_private_host` (mocked)
+- Classificação de formato: CAROUSEL, VIDEO, IMAGE, FLEXIBLE, MIXED, UNKNOWN
+- **SHARE sem evidência estrutural → UNKNOWN** (não VIDEO)
+- **SHARE com video_id → VIDEO**, com image_url → IMAGE
+- **Formato MIXED** (video_id + imagem)
+- Categorização de métricas com `{status, value}` por campo
+- Novos campos: `inline_link_click_ctr`, `video_play_actions`, `video_view_3s`
+- Novo breakdown `placement_pos`
+- Distinção entre `not_tested` (grupo ausente) e `no_data` (campo ausente no grupo)
+- Propagação de `permission_error` e `temporary_error` por campo
+- Validação de capas (mocked): HTTPS, host autorizado, IP privado bloqueado
+- Fallback `thumbnail_url → image_url`
+- Limpeza de arquivos temporários
+- URL sanitizada no resultado de validação
+- Seleção diversificada: `select_diverse_ads` com dict `{active, historical}`
+- Garantia mínima de anúncios históricos
+- Relatório sem token, sem URLs assinadas
+- `MetaAPIClient`: Bearer, `api_version_reported`, `exec_start`, timeout
+- Header `facebook-api-version` armazenado (não `x-fb-rev`)
+- Extração de criativo: `creative` como primário, `adcreatives` como fallback
+- Período de insights: explícito `time_range` ou `lifetime`
 
 ---
 

@@ -1,40 +1,38 @@
 #!/usr/bin/env python3
 """
-audit_meta_creatives.py  –  v2.0.0-poc
+audit_meta_creatives.py  –  v2.1.0-poc
 =======================================
 Meta Ads Creatives Audit – Costurando Sucesso
 
-Propósito : POC para recuperar 5 anúncios reais, validar capas e
-            investigar disponibilidade de métricas.
-Execução  : VPS, credenciais via variáveis de ambiente.
-Segurança : Bearer auth; token nunca em logs, URLs ou exceções.
-Versão    : 2.0.0-poc
+Versão: 2.1.0-poc
+API   : v25.0 (padrão; configurável via META_API_VERSION)
 """
 
 import io
+import ipaddress
 import json
 import logging
 import os
 import re
+import socket
 import sys
 import tempfile
 import time
 from datetime import datetime, timezone
-from typing import Optional
-from urllib.parse import urlparse
+from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlparse, urlunparse
 
 # ── Verificação de dependências ───────────────────────────────────────────────
 
 def _check_deps() -> None:
-    missing = []
-    for pkg in ("requests",):
-        try:
-            __import__(pkg)
-        except ImportError:
-            missing.append(pkg)
+    missing = [p for p in ("requests",) if not _importable(p)]
     if missing:
         print(f"[ERRO] Instale: pip install {' '.join(missing)}")
         sys.exit(1)
+
+def _importable(pkg: str) -> bool:
+    import importlib.util
+    return importlib.util.find_spec(pkg) is not None
 
 _check_deps()
 
@@ -48,20 +46,35 @@ except ImportError:
 
 # ── Constantes ────────────────────────────────────────────────────────────────
 
-_DEFAULT_API_VERSION = "v25.0"
-_API_HOST            = "https://graph.facebook.com"
-_REQUEST_TIMEOUT     = 30          # segundos por requisição
-_DOWNLOAD_TIMEOUT    = 20          # segundos para download de mídia
-_MAX_RETRIES         = 2           # tentativas por requisição (1 original + 1 retry)
-_RETRY_BACKOFF       = 2.0         # segundos entre retries
-_RATE_PAUSE          = 0.8         # pausa entre chamadas à API
-_MAX_PAGES           = 4           # paginações máximas por endpoint
-_MAX_ADS_POOL        = 50          # pool de anúncios para seleção diversificada
-_DOWNLOAD_LIMIT_B    = 20 * 1024 * 1024   # 20 MB por imagem
-_MIN_DIMENSION_PX    = 100         # dimensão mínima aceitável em px
-_VALID_MIMES         = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+_DEFAULT_API_VERSION  = "v25.0"
+_API_HOST             = "https://graph.facebook.com"
+_REQUEST_TIMEOUT      = 30          # segundos por requisição
+_DOWNLOAD_TIMEOUT     = 20          # segundos para download de mídia
+_MAX_RETRIES          = 2           # tentativas extra por requisição
+_RETRY_BACKOFF        = 2.0         # segundos entre retries
+_RATE_PAUSE           = 0.8         # pausa entre chamadas à API
+_MAX_PAGES            = 4           # paginações máximas por endpoint
+_MAX_ADS_POOL         = 50          # pool total de anúncios
+_MIN_HISTORICAL_ADS   = 2           # mínimo de anúncios históricos na seleção
+_ADS_LIMIT            = 5           # padrão de anúncios na auditoria
+_DOWNLOAD_LIMIT_B     = 20 * 1024 * 1024  # 20 MB por imagem
+_MIN_DIMENSION_PX     = 100         # dimensão mínima aceitável em px
+_VALID_MIMES          = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+_MAX_EXEC_SECONDS     = 300         # 5 minutos de limite total
 
-# Campos de criativo requisitados na primeira passagem
+# Header correto para versão efetiva da API Meta
+_FB_API_VERSION_HEADER = "facebook-api-version"
+
+# Domínios autorizados para download de mídia Meta/Instagram
+_AUTHORIZED_MEDIA_SUFFIXES = (
+    "fbcdn.net",
+    "fbsbx.com",
+    "cdninstagram.com",
+    "facebook.com",
+    "fbai.facebook.com",
+)
+
+# Campos de criativo – passagem 1 (básica)
 _CREATIVE_FIELDS_BASIC = (
     "id,name,object_type,status,title,body,"
     "image_url,thumbnail_url,video_id,"
@@ -69,31 +82,42 @@ _CREATIVE_FIELDS_BASIC = (
     "object_story_id,effective_object_story_id,image_hash"
 )
 
-# Campos de criativo requisitados na segunda passagem (podem falhar por tipo)
-_CREATIVE_FIELDS_EXTENDED = (
-    "object_story_spec,asset_feed_spec"
-)
+# Campos de criativo – passagem 2 (podem falhar por tipo)
+_CREATIVE_FIELDS_EXTENDED = "object_story_spec,asset_feed_spec"
 
-# Campos de insights – diretos
-_INSIGHTS_DIRECT = (
-    "impressions,reach,frequency,spend,cpm,"
-    "inline_link_clicks,outbound_clicks,ctr,cost_per_inline_link_click,"
-    "quality_ranking,engagement_rate_ranking,conversion_rate_ranking"
-)
+# Campos de insights – diretos (grupo 1)
+_INSIGHTS_DIRECT = [
+    "impressions", "reach", "frequency", "spend", "cpm",
+    "inline_link_clicks", "inline_link_click_ctr",
+    "outbound_clicks", "ctr", "cost_per_inline_link_click",
+    "quality_ranking", "engagement_rate_ranking", "conversion_rate_ranking",
+]
 
-# Campos de insights – baseados em actions
-_INSIGHTS_ACTIONS = (
-    "actions,cost_per_action_type,"
-    "video_p25_watched_actions,video_p50_watched_actions,"
-    "video_p75_watched_actions,video_p95_watched_actions,"
-    "video_p100_watched_actions,video_avg_time_watched_actions,"
-    "video_thruplay_watched_actions"
-)
+# Campos de insights – baseados em ações/vídeo (grupo 2)
+_INSIGHTS_ACTIONS = [
+    "actions", "cost_per_action_type",
+    "video_play_actions",
+    "video_p25_watched_actions", "video_p50_watched_actions",
+    "video_p75_watched_actions", "video_p95_watched_actions",
+    "video_p100_watched_actions", "video_avg_time_watched_actions",
+    "video_thruplay_watched_actions",
+]
+
+# Campo de vídeo de 3 segundos (testado separadamente)
+_INSIGHTS_VIDEO_3S = ["video_view_3s_actions"]
+
+# Breakdowns testados
+_BREAKDOWNS = [
+    ("age_gender",    "age,gender"),
+    ("device",        "impression_device"),
+    ("placement",     "publisher_platform"),
+    ("placement_pos", "publisher_platform,platform_position"),
+]
 
 # ── Segurança: filtro de log ──────────────────────────────────────────────────
 
 class _TokenFilter(logging.Filter):
-    """Remove o token de acesso de qualquer mensagem de log."""
+    """Remove token de acesso de qualquer mensagem de log."""
 
     def __init__(self, token: str) -> None:
         super().__init__()
@@ -146,6 +170,15 @@ def _safe_url(url: str) -> str:
         return "[url-invalid]"
 
 
+def _strip_url_params(url: str) -> str:
+    """Remove query params e fragment de uma URL para inclusão no relatório."""
+    try:
+        p = urlparse(url)
+        return urlunparse((p.scheme, p.netloc, p.path, "", "", ""))
+    except Exception:
+        return "[url-sanitizada]"
+
+
 def _extract_domain(url: str) -> str:
     try:
         return urlparse(url).netloc
@@ -162,6 +195,59 @@ def _sanitize_meta_error(body: dict) -> dict:
         "message":       err.get("message", "")[:200],
         "error_subcode": err.get("error_subcode"),
     }
+
+
+def _classify_api_error(err_info: dict) -> str:
+    """Categoriza erro da API como incompatível, sem permissão ou temporário."""
+    code = err_info.get("code", 0) or 0
+    if code in (190, 10, 200, 274):
+        return "permission_error"
+    if code in (1, 2):
+        return "temporary_error"
+    return "incompatible"
+
+
+# ── Validação de host de mídia ────────────────────────────────────────────────
+
+def _is_authorized_media_host(hostname: str) -> bool:
+    hostname = hostname.lower().lstrip(".")
+    return any(
+        hostname == s or hostname.endswith("." + s)
+        for s in _AUTHORIZED_MEDIA_SUFFIXES
+    )
+
+
+def _is_private_host(hostname: str) -> bool:
+    """Retorna True se o hostname resolver para um endereço privado/loopback."""
+    try:
+        ip = ipaddress.ip_address(hostname)
+        return ip.is_private or ip.is_loopback or ip.is_link_local
+    except ValueError:
+        pass
+    try:
+        for info in socket.getaddrinfo(hostname, None, socket.AF_UNSPEC,
+                                        socket.SOCK_STREAM):
+            ip = ipaddress.ip_address(info[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local:
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _check_media_url(url: str) -> Optional[str]:
+    """Verifica se a URL é segura para download. Retorna None se OK, mensagem de erro caso contrário."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https":
+        return f"scheme_invalido: {parsed.scheme}"
+    hostname = parsed.hostname or ""
+    if not hostname:
+        return "hostname_vazio"
+    if not _is_authorized_media_host(hostname):
+        return f"host_nao_autorizado: {hostname}"
+    if _is_private_host(hostname):
+        return f"host_privado: {hostname}"
+    return None
 
 
 # ── Carregamento de credenciais ───────────────────────────────────────────────
@@ -193,26 +279,43 @@ def load_credentials() -> dict:
     return {"token": token, "account_id": account_id, "api_version": api_ver}
 
 
+def _make_date_params(since: Optional[str], until: Optional[str]) -> dict:
+    """Retorna parâmetros de período para insights: explícito ou lifetime."""
+    if since and until:
+        return {"time_range": json.dumps({"since": since, "until": until})}
+    return {"date_preset": "lifetime"}
+
+
 # ── Cliente Meta API ──────────────────────────────────────────────────────────
 
 class MetaAPIClient:
     def __init__(self, token: str, account_id: str, api_version: str,
-                 logger: logging.Logger) -> None:
-        self.account_id  = account_id
-        self.api_version = api_version
-        self._base       = f"{_API_HOST}/{api_version}"
-        self._log        = logger
-        self.request_count = 0
+                 logger: logging.Logger,
+                 exec_start: Optional[float] = None) -> None:
+        self.account_id          = account_id
+        self.api_version         = api_version
+        self.api_version_reported: Optional[str] = None
+        self._base               = f"{_API_HOST}/{api_version}"
+        self._log                = logger
+        self._exec_start         = exec_start or time.monotonic()
+        self.request_count       = 0
 
         self._session = requests.Session()
-        # Bearer auth – token nunca em URL
         self._session.headers.update({
             "Authorization": f"Bearer {token}",
             "Accept":        "application/json",
         })
 
+    def _check_timeout(self) -> None:
+        elapsed = time.monotonic() - self._exec_start
+        if elapsed > _MAX_EXEC_SECONDS:
+            raise RuntimeError(
+                f"Limite de tempo de execução atingido ({_MAX_EXEC_SECONDS}s)"
+            )
+
     def _get(self, endpoint: str, params: Optional[dict] = None,
              timeout: int = _REQUEST_TIMEOUT) -> dict:
+        self._check_timeout()
         url      = f"{self._base}/{endpoint.lstrip('/')}"
         safe_url = _safe_url(url)
 
@@ -239,10 +342,14 @@ class MetaAPIClient:
 
                 resp.raise_for_status()
 
-                # Registrar versão reportada pela Meta (se presente)
-                fb_rev = resp.headers.get("x-fb-rev", "")
-                if attempt == 1 and fb_rev:
-                    self._log.info("x-fb-rev: %s", fb_rev)
+                # Registrar versão efetiva retornada (facebook-api-version, não x-fb-rev)
+                fb_ver = resp.headers.get(_FB_API_VERSION_HEADER, "")
+                if fb_ver and self.api_version_reported is None:
+                    self.api_version_reported = fb_ver
+                    self._log.info(
+                        "Versão solicitada: %s | versão efetiva (%s): %s",
+                        self.api_version, _FB_API_VERSION_HEADER, fb_ver
+                    )
 
                 return resp.json()
 
@@ -263,10 +370,8 @@ class MetaAPIClient:
                 self._log.error(
                     "HTTP %s | code=%s type=%s | %s | %s",
                     exc.response.status_code,
-                    sanitized_err["code"],
-                    sanitized_err["type"],
-                    sanitized_err["message"],
-                    safe_url,
+                    sanitized_err["code"], sanitized_err["type"],
+                    sanitized_err["message"], safe_url,
                 )
                 raise
 
@@ -277,15 +382,13 @@ class MetaAPIClient:
                     continue
                 raise
 
-    # ── Verificação de token ──────────────────────────────────────────────────
+    # ── Token e conta ─────────────────────────────────────────────────────────
 
     def verify_token(self) -> dict:
         self._log.info("Verificando token...")
         data = self._get("me", {"fields": "id,name"})
         self._log.info("Token válido – usuário id=%s name=%s", data.get("id"), data.get("name"))
         return data
-
-    # ── Informações da conta ──────────────────────────────────────────────────
 
     def get_account_info(self) -> dict:
         self._log.info("Buscando informações da conta: %s", self.account_id)
@@ -300,15 +403,20 @@ class MetaAPIClient:
         )
         return data
 
-    # ── Busca de anúncios ─────────────────────────────────────────────────────
+    # ── Busca de anúncios ──────────────────────────────────────────────────────
 
     def _fetch_ads_page(self, statuses: list, after: Optional[str] = None) -> dict:
+        """
+        Usa 'creative{...}' como expansão primária e mantém 'adcreatives{...}'
+        como campo alternativo para validação de estrutura.
+        """
         params: dict = {
             "fields": (
                 f"id,name,status,effective_status,campaign_id,adset_id,"
                 f"created_time,updated_time,"
                 f"campaign{{id,name,objective}},"
                 f"adset{{id,name}},"
+                f"creative{{{_CREATIVE_FIELDS_BASIC}}},"
                 f"adcreatives{{{_CREATIVE_FIELDS_BASIC}}}"
             ),
             "effective_status": json.dumps(statuses),
@@ -318,45 +426,64 @@ class MetaAPIClient:
             params["after"] = after
         return self._get(f"{self.account_id}/ads", params)
 
-    def fetch_ad_pool(self, limit: int = _MAX_ADS_POOL) -> list:
-        """Busca pool de anúncios (ativos + inativos) para seleção diversificada."""
+    def _extract_primary_creative(self, ad: dict) -> Tuple[dict, str]:
+        """
+        Retorna (creative_dict, source) onde source é 'creative' ou 'adcreatives'.
+        'creative' (singular) tem prioridade sobre 'adcreatives' (array).
+        """
+        # Expansão primária: creative (objeto único)
+        cr = ad.get("creative")
+        if cr and isinstance(cr, dict) and cr.get("id"):
+            return cr, "creative"
+        # Fallback: adcreatives (array) – pegar o primeiro
+        adcr_list = ad.get("adcreatives", {}).get("data", [])
+        if adcr_list and isinstance(adcr_list[0], dict):
+            return adcr_list[0], "adcreatives"
+        return {}, "none"
+
+    def fetch_ad_pool(self, limit: int = _MAX_ADS_POOL) -> dict:
+        """
+        Busca ativos e históricos separadamente; garante representação histórica.
+        Retorna {"active": [...], "historical": [...]}.
+        """
         self._log.info("Buscando pool de anúncios (alvo: %d)...", limit)
-        all_ads: list = []
+        buckets: dict = {"active": [], "historical": []}
 
-        for statuses, label in [
-            (["ACTIVE"], "ativos"),
-            (["PAUSED", "ARCHIVED", "DELETED", "CAMPAIGN_PAUSED", "ADSET_PAUSED"], "inativos"),
-        ]:
-            if len(all_ads) >= limit:
-                break
+        status_groups = [
+            (["ACTIVE"], "active"),
+            (["PAUSED", "ARCHIVED", "DELETED",
+              "CAMPAIGN_PAUSED", "ADSET_PAUSED"], "historical"),
+        ]
 
+        for statuses, bucket in status_groups:
             after: Optional[str] = None
+            bucket_limit = limit // 2
             for page in range(_MAX_PAGES):
                 try:
                     data = self._fetch_ads_page(statuses, after)
                 except Exception:
-                    self._log.warning("Falha ao buscar anúncios %s – continuando.", label)
+                    self._log.warning("Falha ao buscar anúncios (%s) – continuando.", bucket)
                     break
-
                 items = data.get("data", [])
-                all_ads.extend(items)
-                self._log.info("  Página %d (%s): +%d anúncios (total=%d)",
-                               page + 1, label, len(items), len(all_ads))
-
+                buckets[bucket].extend(items)
+                self._log.info("  Pág %d (%s): +%d (total=%d)",
+                               page + 1, bucket, len(items), len(buckets[bucket]))
                 paging = data.get("paging", {})
                 after  = paging.get("cursors", {}).get("after")
-                if not after or not paging.get("next") or len(all_ads) >= limit:
+                if not after or not paging.get("next") or len(buckets[bucket]) >= bucket_limit:
                     break
                 time.sleep(_RATE_PAUSE)
 
-        self._log.info("Pool total: %d anúncios", len(all_ads))
-        return all_ads[:limit]
+        total = len(buckets["active"]) + len(buckets["historical"])
+        self._log.info("Pool: %d ativos + %d históricos = %d total",
+                       len(buckets["active"]), len(buckets["historical"]), total)
+        return buckets
 
-    # ── Campos estendidos do criativo ─────────────────────────────────────────
+    # ── Criativo estendido ─────────────────────────────────────────────────────
 
     def fetch_creative_extended(self, creative_id: str) -> dict:
-        """Busca object_story_spec e asset_feed_spec separadamente (podem falhar)."""
-        result: dict = {}
+        """Busca object_story_spec e asset_feed_spec separadamente."""
+        result: dict = {"object_story_spec": None, "asset_feed_spec": None}
         try:
             data = self._get(creative_id, {"fields": _CREATIVE_FIELDS_EXTENDED})
             result["object_story_spec"] = data.get("object_story_spec")
@@ -364,71 +491,125 @@ class MetaAPIClient:
             time.sleep(_RATE_PAUSE)
         except Exception as exc:
             self._log.warning("creative_extended %s: %s", creative_id, type(exc).__name__)
-            result["object_story_spec"] = None
-            result["asset_feed_spec"]   = None
         return result
 
-    # ── Insights ──────────────────────────────────────────────────────────────
+    # ── Insights ───────────────────────────────────────────────────────────────
 
-    def _fetch_insights_fields(self, ad_id: str, fields: str) -> Optional[dict]:
+    def _fetch_insights_fields(self, ad_id: str, fields: str,
+                                date_params: dict) -> Optional[dict]:
+        """Busca um grupo de campos de insights; retorna o primeiro item ou None."""
         try:
             data = self._get(
                 f"{ad_id}/insights",
-                {"fields": fields, "date_preset": "lifetime", "level": "ad"},
+                {"fields": fields, **date_params, "level": "ad"},
             )
             items = data.get("data", [])
             return items[0] if items else {}
+        except requests.exceptions.HTTPError as exc:
+            body = {}
+            try:
+                body = exc.response.json()
+            except Exception:
+                pass
+            raise _InsightsFieldError(_sanitize_meta_error(body)) from exc
         except Exception as exc:
-            self._log.warning("insights %s campos=%s: %s",
-                              ad_id, fields[:60], type(exc).__name__)
-            return None
+            raise _InsightsFieldError({"type": type(exc).__name__}) from exc
 
-    def fetch_ad_insights(self, ad_id: str) -> dict:
-        """Busca insights em grupos; retorna métricas categorizadas."""
-        results: dict = {"_raw_groups": {}}
+    def _fetch_fields_with_fallback(self, ad_id: str, fields: list,
+                                     date_params: dict) -> Tuple[dict, dict]:
+        """
+        Tenta buscar todos os campos de uma vez. Se falhar, tenta um por um.
+        Retorna (valores_obtidos, erros_por_campo).
+        """
+        # Tentativa agrupada
+        try:
+            raw = self._fetch_insights_fields(ad_id, ",".join(fields), date_params)
+            return raw or {}, {}
+        except _InsightsFieldError:
+            pass
+
+        # Fallback campo a campo
+        values:  dict = {}
+        errors:  dict = {}
+        for field in fields:
+            time.sleep(_RATE_PAUSE * 0.5)
+            try:
+                raw = self._fetch_insights_fields(ad_id, field, date_params)
+                if raw and field in raw:
+                    values[field] = raw[field]
+            except _InsightsFieldError as exc:
+                errors[field] = _classify_api_error(exc.err_info)
+            except Exception as exc:
+                errors[field] = "temporary_error"
+        return values, errors
+
+    def fetch_ad_insights(self, ad_id: str, date_params: Optional[dict] = None) -> dict:
+        """Busca insights em grupos, com fallback por campo; retorna grupos brutos."""
+        if date_params is None:
+            date_params = {"date_preset": "lifetime"}
+        results: dict = {"_raw_groups": {}, "_period": date_params}
 
         # Grupo 1: campos diretos
         time.sleep(_RATE_PAUSE)
-        raw_direct = self._fetch_insights_fields(ad_id, _INSIGHTS_DIRECT)
-        results["_raw_groups"]["direct"] = raw_direct
+        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_DIRECT, date_params)
+        results["_raw_groups"]["direct"]       = vals
+        results["_raw_groups"]["direct_errors"] = errs
 
         # Grupo 2: actions e vídeo
         time.sleep(_RATE_PAUSE)
-        raw_actions = self._fetch_insights_fields(ad_id, _INSIGHTS_ACTIONS)
-        results["_raw_groups"]["actions"] = raw_actions
+        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_ACTIONS, date_params)
+        results["_raw_groups"]["actions"]       = vals
+        results["_raw_groups"]["actions_errors"] = errs
 
-        # Grupo 3: breakdowns (opcionais)
-        for bd_key, bd_val in [
-            ("age_gender",    "age,gender"),
-            ("device",        "impression_device"),
-            ("placement",     "publisher_platform"),
-        ]:
+        # Grupo 3: views de 3 segundos (campo opcional)
+        time.sleep(_RATE_PAUSE)
+        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_VIDEO_3S, date_params)
+        results["_raw_groups"]["video_3s"]       = vals
+        results["_raw_groups"]["video_3s_errors"] = errs
+
+        # Breakdowns
+        for bd_key, bd_val in _BREAKDOWNS:
             time.sleep(_RATE_PAUSE)
             try:
                 bd_data = self._get(
                     f"{ad_id}/insights",
                     {"fields": "impressions,reach",
                      "breakdowns": bd_val,
-                     "date_preset": "lifetime",
-                     "level": "ad"},
+                     **date_params, "level": "ad"},
                 )
                 items = bd_data.get("data", [])
                 results["_raw_groups"][f"breakdown_{bd_key}"] = {
-                    "status": "available_with_value" if items else "available_zero",
+                    "status":  "available_with_value" if items else "available_zero",
                     "records": len(items),
                 }
+            except requests.exceptions.HTTPError as exc:
+                body = {}
+                try:
+                    body = exc.response.json()
+                except Exception:
+                    pass
+                cat = _classify_api_error(_sanitize_meta_error(body))
+                results["_raw_groups"][f"breakdown_{bd_key}"] = {"status": cat}
             except Exception:
-                results["_raw_groups"][f"breakdown_{bd_key}"] = {"status": "incompatible"}
+                results["_raw_groups"][f"breakdown_{bd_key}"] = {"status": "temporary_error"}
 
         return results
 
 
-# ── Classificação de formato ──────────────────────────────────────────────────
+class _InsightsFieldError(Exception):
+    def __init__(self, err_info: dict) -> None:
+        self.err_info = err_info
+        super().__init__(str(err_info))
 
-def classify_creative(creative: dict) -> tuple[str, list]:
+
+# ── Classificação de formato de criativo ──────────────────────────────────────
+
+def classify_creative(creative: dict) -> Tuple[str, list]:
     """
     Retorna (formato, evidências[]).
-    Nunca classifica pelo nome – apenas por campos estruturais.
+    Classificação exclusivamente por campos estruturais – nunca pelo nome.
+    Formatos: CAROUSEL, FLEXIBLE, MIXED, VIDEO, IMAGE, UNKNOWN.
+    SHARE: investigado, nunca assumido como VIDEO.
     """
     evidences: list = []
 
@@ -439,29 +620,39 @@ def classify_creative(creative: dict) -> tuple[str, list]:
     asset_spec = creative.get("asset_feed_spec")
     story_spec = creative.get("object_story_spec") or {}
 
-    # CAROUSEL – detectado por link_data.child_attachments ou asset_feed_spec multi-item
-    if obj_type in ("LINK",):
-        child = story_spec.get("link_data", {}).get("child_attachments", [])
-        if child and len(child) > 1:
-            evidences.append(f"child_attachments: {len(child)} itens")
-            return "CAROUSEL", evidences
+    has_video = bool(video_id)
+    has_image = bool(image_url or image_hash)
 
+    # MIXED – presença simultânea de vídeo e imagem
+    if has_video and has_image:
+        evidences.append(f"video_id: presente")
+        evidences.append(f"image_url/hash: presente")
+        return "MIXED", evidences
+
+    # CAROUSEL – child_attachments com mais de um item
+    link_data = story_spec.get("link_data", {})
+    child     = link_data.get("child_attachments", [])
+    if child and len(child) > 1:
+        evidences.append(f"child_attachments: {len(child)} itens")
+        return "CAROUSEL", evidences
+
+    # FLEXIBLE – asset_feed_spec com múltiplos itens
     if isinstance(asset_spec, dict):
-        bodies = asset_spec.get("bodies", [])
         images = asset_spec.get("images", [])
+        bodies = asset_spec.get("bodies", [])
         if len(images) > 1 or len(bodies) > 1:
             evidences.append(f"asset_feed_spec: images={len(images)} bodies={len(bodies)}")
             return "FLEXIBLE", evidences
 
-    # VIDEO
-    if video_id:
-        evidences.append(f"video_id: presente")
+    # VIDEO – confirmado por video_id
+    if has_video:
+        evidences.append("video_id: presente")
         if obj_type:
             evidences.append(f"object_type: {obj_type}")
         return "VIDEO", evidences
 
-    # IMAGE
-    if image_url or image_hash:
+    # IMAGE – confirmado por image_url ou image_hash
+    if has_image:
         if image_url:
             evidences.append("image_url: presente")
         if image_hash:
@@ -470,72 +661,82 @@ def classify_creative(creative: dict) -> tuple[str, list]:
             evidences.append(f"object_type: {obj_type}")
         return "IMAGE", evidences
 
-    # Fallback por object_type
-    if obj_type in ("PHOTO",):
+    # Fallback por object_type (apenas tipos sem ambiguidade)
+    if obj_type == "PHOTO":
         evidences.append(f"object_type: {obj_type}")
         return "IMAGE", evidences
-    if obj_type in ("VIDEO", "SHARE"):
+
+    # VIDEO declarado explicitamente, sem SHARE (que requer investigação)
+    if obj_type == "VIDEO":
         evidences.append(f"object_type: {obj_type}")
         return "VIDEO", evidences
 
+    # SHARE e demais: insuficiente para classificar
     if obj_type:
-        evidences.append(f"object_type: {obj_type} (não mapeado)")
+        evidences.append(f"object_type: {obj_type} – evidência estrutural insuficiente")
     else:
         evidences.append("nenhum campo estrutural disponível")
 
     return "UNKNOWN", evidences
 
 
-# ── Seleção diversificada de anúncios ─────────────────────────────────────────
+# ── Seleção diversificada ─────────────────────────────────────────────────────
 
-_FORMAT_PRIORITY = ["CAROUSEL", "VIDEO", "IMAGE", "FLEXIBLE", "MIXED", "UNKNOWN"]
-_STATUS_DIVERSITY = ["ACTIVE", "PAUSED", "ARCHIVED", "DELETED",
-                     "CAMPAIGN_PAUSED", "ADSET_PAUSED"]
+_FORMAT_PRIORITY = ["CAROUSEL", "FLEXIBLE", "MIXED", "VIDEO", "IMAGE", "UNKNOWN"]
 
 
-def select_diverse_ads(pool: list, limit: int = 5) -> list:
+def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
     """
-    Seleciona até `limit` anúncios priorizando:
-      - diversidade de formato (CAROUSEL, VIDEO, IMAGE, ...)
-      - diversidade de status (ativo, histórico)
+    Seleciona até `limit` anúncios priorizando diversidade de formato e
+    garantindo mínimo de anúncios históricos (_MIN_HISTORICAL_ADS).
     """
-    classified = []
-    for ad in pool:
-        creatives = ad.get("adcreatives", {}).get("data", [])
-        cr        = creatives[0] if creatives else {}
-        fmt, _    = classify_creative(cr)
-        classified.append((ad, fmt))
+    active     = pool.get("active", [])
+    historical = pool.get("historical", [])
 
-    selected:      list = []
-    seen_formats:  set  = set()
-    seen_statuses: set  = set()
+    def classify_ad(ad: dict) -> str:
+        cr, _ = _extract_creative_from_pool_ad(ad)
+        fmt, _ = classify_creative(cr)
+        return fmt
 
-    # Passa 1: um de cada formato, priorizando ativos
+    # Garante mínimo de históricos
+    min_hist = min(_MIN_HISTORICAL_ADS, len(historical))
+    slots_active = max(0, limit - min_hist)
+
+    # Classificação e seleção com diversidade de formato
+    selected: list = []
+    seen_formats: set = set()
+
     for target_fmt in _FORMAT_PRIORITY:
         if len(selected) >= limit:
             break
-        candidates = [(ad, f) for ad, f in classified if f == target_fmt and f not in seen_formats]
-        if not candidates:
-            continue
-        active = [(ad, f) for ad, f in candidates if ad.get("effective_status") == "ACTIVE"]
-        chosen_ad, chosen_fmt = (active or candidates)[0]
-        selected.append(chosen_ad)
-        seen_formats.add(chosen_fmt)
-        seen_statuses.add(chosen_ad.get("effective_status", "UNKNOWN"))
+        # Ativos primeiro para esse formato
+        for ad in active:
+            if len(selected) >= slots_active:
+                break
+            fmt = classify_ad(ad)
+            if fmt == target_fmt and fmt not in seen_formats:
+                selected.append(ad)
+                seen_formats.add(fmt)
+                break
 
-    # Passa 2: preencher com diversidade de status
-    for ad, fmt in classified:
-        if len(selected) >= limit:
+    # Preencher com históricos garantindo mínimo
+    hist_added = 0
+    for target_fmt in _FORMAT_PRIORITY:
+        if hist_added >= min_hist and len(selected) >= limit:
             break
-        if ad in selected:
-            continue
-        status = ad.get("effective_status", "UNKNOWN")
-        if status not in seen_statuses:
-            selected.append(ad)
-            seen_statuses.add(status)
+        for ad in historical:
+            if ad in selected:
+                continue
+            fmt = classify_ad(ad)
+            if fmt == target_fmt or hist_added < min_hist:
+                selected.append(ad)
+                hist_added += 1
+                seen_formats.add(fmt)
+                break
 
-    # Passa 3: completar com qualquer anúncio restante
-    for ad, _ in classified:
+    # Preencher restante com qualquer anúncio
+    all_ads = active + historical
+    for ad in all_ads:
         if len(selected) >= limit:
             break
         if ad not in selected:
@@ -544,41 +745,89 @@ def select_diverse_ads(pool: list, limit: int = 5) -> list:
     return selected[:limit]
 
 
+def _extract_creative_from_pool_ad(ad: dict) -> Tuple[dict, str]:
+    """Extrai creative de um ad do pool usando 'creative' como primário."""
+    cr = ad.get("creative")
+    if cr and isinstance(cr, dict) and cr.get("id"):
+        return cr, "creative"
+    adcr_list = ad.get("adcreatives", {}).get("data", [])
+    if adcr_list and isinstance(adcr_list[0], dict):
+        return adcr_list[0], "adcreatives"
+    return {}, "none"
+
+
 # ── Validação de capas ────────────────────────────────────────────────────────
 
 class ThumbnailValidator:
     """
-    Baixa e valida capas de anúncios.
-    Download via HTTPS sem credenciais Meta.
-    Arquivos temporários excluídos ao finalizar.
+    Baixa e valida capas via HTTPS, sem credenciais Meta.
+    Verifica: HTTPS obrigatório, host autorizado, sem IPs privados,
+    MIME por assinatura real, Pillow completo, dimensões, limpeza de temporários.
     """
 
     def __init__(self, logger: logging.Logger) -> None:
         self._log     = logger
         self._session = requests.Session()
         # SEM Authorization – capas são URLs públicas de CDN
-        self._session.headers.update({"User-Agent": "Mozilla/5.0 (compatible; audit-poc/2.0)"})
+        self._session.headers.update({"User-Agent": "Mozilla/5.0 (compatible; audit-poc/2.1)"})
+
+    def validate_with_fallback(self, creative: dict, ad_id: str) -> dict:
+        """
+        Tenta thumbnail_url primeiro; se falhar ou resolução baixa, tenta image_url.
+        """
+        # Monta lista de candidatos: thumbnail_url → image_url
+        candidates = []
+        for field in ("thumbnail_url", "image_url"):
+            val = creative.get(field)
+            if val and str(val).startswith("http"):
+                candidates.append((val, field))
+
+        if not candidates:
+            return {"valid": False, "issues": ["url_nao_disponivel"], "source_field": None}
+
+        result = None
+        for url, field in candidates:
+            r = self.validate(url, ad_id)
+            r["source_field"] = field
+            if r.get("valid"):
+                return r
+            # Tentar próximo se resolução insuficiente ou MIME inválido
+            if result is None:
+                result = r
+            failed_issues = set(r.get("issues", []))
+            if any("resolucao" in i or "mime" in i for i in failed_issues):
+                continue
+            break
+
+        return result or {"valid": False, "issues": ["sem_url_valida"]}
 
     def validate(self, url: str, ad_id: str) -> dict:
         result: dict = {
-            "ad_id":              ad_id,
-            "source_domain":      _extract_domain(url),
-            "source_field":       None,
-            "http_status":        None,
+            "ad_id":               ad_id,
+            "source_domain":       _extract_domain(url),
+            "url_sanitized":       _strip_url_params(url),  # para o relatório
+            "source_field":        None,
+            "http_status":         None,
             "content_type_header": None,
-            "mime_detected":      None,
-            "mime_valid":         None,
-            "size_bytes":         None,
-            "width":              None,
-            "height":             None,
-            "resolution_ok":      None,
-            "valid":              False,
-            "issues":             [],
+            "mime_detected":       None,
+            "mime_valid":          None,
+            "size_bytes":          None,
+            "width":               None,
+            "height":              None,
+            "resolution_ok":       None,
+            "valid":               False,
+            "issues":              [],
         }
+
+        # 1. Validações de segurança antes do download
+        url_error = _check_media_url(url)
+        if url_error:
+            result["issues"].append(url_error)
+            return result
 
         tmp_path: Optional[str] = None
         try:
-            data, status, ct = self._download(url)
+            data, status, ct, final_url = self._download(url)
             result["http_status"]          = status
             result["content_type_header"]  = ct
 
@@ -587,13 +836,20 @@ class ThumbnailValidator:
 
             result["size_bytes"] = len(data)
 
+            # Validar URL final após redirecionamentos
+            if final_url and final_url != url:
+                url_err_final = _check_media_url(final_url)
+                if url_err_final:
+                    result["issues"].append(f"redirect_inseguro: {url_err_final}")
+                    return result
+
             # Salvar em arquivo temporário
             with tempfile.NamedTemporaryFile(delete=False, suffix=".img",
                                              prefix="csdash_poc_") as tmp:
                 tmp_path = tmp.name
                 tmp.write(data)
 
-            # Detectar MIME por assinatura real
+            # Detectar MIME por assinatura real (magic bytes)
             mime = self._detect_mime(data)
             result["mime_detected"] = mime
             if mime in _VALID_MIMES:
@@ -602,11 +858,14 @@ class ThumbnailValidator:
                 result["mime_valid"] = False
                 result["issues"].append(f"mime_invalido: {mime}")
 
-            # Dimensões via Pillow (preferencial) ou parsing manual
-            w, h = self._get_dimensions(data, mime)
+            # Validação completa com Pillow (dimensões + integridade)
+            w, h, pil_error = self._get_dimensions_full(data)
             result["width"]  = w
             result["height"] = h
-            if w and h:
+
+            if pil_error:
+                result["issues"].append(f"imagem_invalida: {pil_error}")
+            elif w and h:
                 if min(w, h) < _MIN_DIMENSION_PX:
                     result["issues"].append(f"resolucao_insuficiente: {w}x{h}")
                     result["resolution_ok"] = False
@@ -622,7 +881,7 @@ class ThumbnailValidator:
                               ad_id, type(exc).__name__)
             result["issues"].append(f"erro: {type(exc).__name__}")
         finally:
-            # Excluir arquivo temporário
+            # Excluir arquivo temporário em qualquer caso
             if tmp_path:
                 try:
                     os.unlink(tmp_path)
@@ -631,18 +890,19 @@ class ThumbnailValidator:
 
         return result
 
-    def _download(self, url: str) -> tuple:
-        """Retorna (bytes|None, http_status, content_type)."""
+    def _download(self, url: str) -> Tuple:
+        """Retorna (bytes|None, http_status, content_type, final_url)."""
         try:
             resp = self._session.get(
                 url, timeout=_DOWNLOAD_TIMEOUT, stream=True, allow_redirects=True,
             )
-            status = resp.status_code
-            ct     = resp.headers.get("Content-Type", "")
+            final_url = resp.url
+            status    = resp.status_code
+            ct        = resp.headers.get("Content-Type", "")
 
             if status != 200:
                 self._log.warning("Thumbnail HTTP %s: %s", status, _safe_url(url))
-                return None, status, ct
+                return None, status, ct, final_url
 
             chunks, total = [], 0
             for chunk in resp.iter_content(chunk_size=65536):
@@ -650,15 +910,15 @@ class ThumbnailValidator:
                 if total > _DOWNLOAD_LIMIT_B:
                     self._log.warning("Download interrompido: arquivo excede limite (%s)",
                                       _safe_url(url))
-                    return None, status, ct
+                    return None, status, ct, final_url
                 chunks.append(chunk)
 
-            return b"".join(chunks), status, ct
+            return b"".join(chunks), status, ct, final_url
 
         except requests.exceptions.RequestException as exc:
             self._log.warning("Erro de download: %s | %s",
                               type(exc).__name__, _safe_url(url))
-            return None, None, None
+            return None, None, None, None
 
     @staticmethod
     def _detect_mime(data: bytes) -> str:
@@ -673,52 +933,51 @@ class ThumbnailValidator:
         return "application/octet-stream"
 
     @staticmethod
-    def _get_dimensions(data: bytes, mime: str) -> tuple:
-        """Retorna (width, height) ou (None, None)."""
-        # Pillow (preferencial)
+    def _get_dimensions_full(data: bytes) -> Tuple:
+        """
+        Retorna (width, height, error_msg|None).
+        Usa Pillow com load() completo para validação de integridade.
+        """
         if _PILLOW:
             try:
                 img = _PilImage.open(io.BytesIO(data))
-                return img.size  # (w, h)
-            except Exception:
-                pass
+                img.load()  # Descompressão completa – detecta corrupção
+                return img.width, img.height, None
+            except Exception as exc:
+                return None, None, type(exc).__name__
 
-        # Parsing manual como fallback
+        # Fallback manual para PNG e GIF (formatos com headers fixos)
         try:
-            if mime == "image/png" and len(data) >= 24:
+            if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
                 w = int.from_bytes(data[16:20], "big")
                 h = int.from_bytes(data[20:24], "big")
-                return w, h
-            if mime == "image/gif" and len(data) >= 10:
+                return w, h, None
+            if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
                 w = int.from_bytes(data[6:8],  "little")
                 h = int.from_bytes(data[8:10], "little")
-                return w, h
-            if mime == "image/jpeg":
-                i = 2
-                while i < len(data) - 9:
-                    if data[i] == 0xFF and data[i + 1] in (0xC0, 0xC1, 0xC2):
-                        h = int.from_bytes(data[i + 5: i + 7], "big")
-                        w = int.from_bytes(data[i + 7: i + 9], "big")
-                        return w, h
-                    i += 1
+                return w, h, None
         except Exception:
             pass
-        return None, None
+        return None, None, "pillow_indisponivel"
 
 
 # ── Categorização de métricas ─────────────────────────────────────────────────
 
-def _cat_value(val) -> str:
-    if val is None:
-        return "no_data"
+def _cat(value: Any, field_error: Optional[str] = None) -> dict:
+    """Retorna {"status": str, "value": Any} para uma métrica."""
+    if field_error:
+        return {"status": field_error, "value": None}
+    if value is None:
+        return {"status": "no_data", "value": None}
     try:
-        if float(val) == 0:
-            return "available_zero"
-        return "available_with_value"
+        fv = float(value)
+        status = "available_with_value" if fv != 0 else "available_zero"
+        return {"status": status, "value": str(value)}
     except (TypeError, ValueError):
-        if str(val).strip() in ("", "0"):
-            return "available_zero"
-        return "available_with_value"
+        sv = str(value).strip()
+        if not sv:
+            return {"status": "available_zero", "value": ""}
+        return {"status": "available_with_value", "value": sv}
 
 
 def _extract_action(actions: list, action_type: str) -> Optional[str]:
@@ -728,74 +987,106 @@ def _extract_action(actions: list, action_type: str) -> Optional[str]:
     return None
 
 
-def _extract_video_action(arr: list) -> Optional[str]:
-    """Extrai value de arrays de vídeo (action_type = video_view)."""
+def _extract_video_action_val(arr: list) -> Optional[str]:
     for item in (arr or []):
         if item.get("action_type") in ("video_view", "video_p100_watched"):
             return item.get("value")
-    if arr:
-        return arr[0].get("value")
-    return None
+    return arr[0].get("value") if arr else None
 
 
 def categorize_metrics(raw_groups: dict) -> dict:
-    # Preservar None para distinguir "grupo não buscado" (not_tested) de
-    # "grupo buscado mas campo ausente" (no_data).
-    direct  = raw_groups.get("direct")    # None se chave ausente
-    actions = raw_groups.get("actions")   # None se chave ausente
+    """
+    Retorna dict de metric_name -> {"status": str, "value": Optional[str]}.
+    Preserva None em direct/actions para distinguir 'not_tested' de 'no_data'.
+    """
+    direct         = raw_groups.get("direct")       # None → chave ausente
+    actions        = raw_groups.get("actions")
+    video_3s_group = raw_groups.get("video_3s")
+    direct_errs    = raw_groups.get("direct_errors", {}) or {}
+    actions_errs   = raw_groups.get("actions_errors", {}) or {}
 
-    # Se ambos grupos são None, toda métrica é not_tested
-    if direct is None and actions is None:
-        not_tested = "not_tested"
-        return {k: not_tested for k in [
-            "impressions", "reach", "frequency", "spend", "cpm",
-            "inline_link_clicks", "outbound_clicks", "ctr",
-            "cost_per_inline_link_click", "quality_ranking",
-            "engagement_rate_ranking", "conversion_rate_ranking",
-            "leads", "cpl", "conversas_iniciadas",
-            "video_p25", "video_p50", "video_p75", "video_p95", "video_p100",
-            "video_avg_time", "thruplay",
-        ]}
-
-    def _d(key: str) -> str:
+    def _d(key: str) -> dict:
         if direct is None:
-            return "not_tested"
+            return {"status": "not_tested", "value": None}
+        err = direct_errs.get(key)
+        if err:
+            return {"status": err, "value": None}
         val = direct.get(key)
-        return _cat_value(val) if key in direct else "no_data"
+        return _cat(val if key in direct else None)
 
-    def _act(action_type: str, label: str) -> str:
+    def _act(action_type: str) -> dict:
         if actions is None:
-            return "not_tested"
-        acts = actions.get("actions") or []
-        val  = _extract_action(acts, action_type)
-        return _cat_value(val) if acts is not None else "no_data"
+            return {"status": "not_tested", "value": None}
+        err = actions_errs.get("actions")
+        if err:
+            return {"status": err, "value": None}
+        acts = actions.get("actions")
+        if acts is None:
+            return {"status": "no_data", "value": None}
+        val = _extract_action(acts, action_type)
+        return _cat(val)
 
-    def _vid(key: str) -> str:
+    def _cpa(action_type: str) -> dict:
         if actions is None:
-            return "not_tested"
+            return {"status": "not_tested", "value": None}
+        cpa = actions.get("cost_per_action_type")
+        if cpa is None:
+            return {"status": "no_data", "value": None}
+        val = _extract_action(cpa, action_type)
+        return _cat(val)
+
+    def _vid(key: str) -> dict:
+        if actions is None:
+            return {"status": "not_tested", "value": None}
+        err = actions_errs.get(key)
+        if err:
+            return {"status": err, "value": None}
         arr = actions.get(key)
         if arr is None:
-            return "no_data"
-        val = _extract_video_action(arr)
-        return _cat_value(val)
+            return {"status": "no_data", "value": None}
+        val = _extract_video_action_val(arr)
+        return _cat(val)
 
-    def _cpa(action_type: str) -> str:
+    def _vid_play() -> dict:
         if actions is None:
-            return "not_tested"
-        cpa = actions.get("cost_per_action_type") or []
-        val = _extract_action(cpa, action_type)
-        return _cat_value(val) if cpa is not None else "no_data"
+            return {"status": "not_tested", "value": None}
+        err = actions_errs.get("video_play_actions")
+        if err:
+            return {"status": err, "value": None}
+        arr = actions.get("video_play_actions")
+        if arr is None:
+            return {"status": "no_data", "value": None}
+        val = _extract_video_action_val(arr)
+        return _cat(val)
 
-    # Outbound clicks é um array em v25.0
-    outbound_val = None
-    if direct is not None:
+    def _vid_3s() -> dict:
+        if video_3s_group is None:
+            return {"status": "not_tested", "value": None}
+        arr = video_3s_group.get("video_view_3s_actions")
+        if arr is None:
+            return {"status": "no_data", "value": None}
+        val = _extract_video_action_val(arr)
+        return _cat(val)
+
+    # outbound_clicks pode ser array em v25.0
+    def _outbound() -> dict:
+        if direct is None:
+            return {"status": "not_tested", "value": None}
+        err = direct_errs.get("outbound_clicks")
+        if err:
+            return {"status": err, "value": None}
         oc = direct.get("outbound_clicks")
+        if oc is None:
+            return {"status": "no_data", "value": None}
         if isinstance(oc, list):
-            outbound_val = sum(float(x.get("value", 0)) for x in oc) if oc else 0
-        elif oc is not None:
-            outbound_val = oc
-    outbound_cat = _cat_value(outbound_val) if outbound_val is not None else \
-                   ("no_data" if direct is not None else "not_tested")
+            total = sum(float(x.get("value", 0)) for x in oc)
+            return _cat(total)
+        return _cat(oc)
+
+    def _bd(key: str) -> dict:
+        bd = raw_groups.get(f"breakdown_{key}", {})
+        return {"status": bd.get("status", "not_tested"),
+                "records": bd.get("records")}
 
     return {
         "impressions":               _d("impressions"),
@@ -804,16 +1095,17 @@ def categorize_metrics(raw_groups: dict) -> dict:
         "spend":                     _d("spend"),
         "cpm":                       _d("cpm"),
         "inline_link_clicks":        _d("inline_link_clicks"),
-        "outbound_clicks":           outbound_cat,
+        "inline_link_click_ctr":     _d("inline_link_click_ctr"),
+        "outbound_clicks":           _outbound(),
         "ctr":                       _d("ctr"),
         "cost_per_inline_link_click": _d("cost_per_inline_link_click"),
         "quality_ranking":           _d("quality_ranking"),
         "engagement_rate_ranking":   _d("engagement_rate_ranking"),
         "conversion_rate_ranking":   _d("conversion_rate_ranking"),
-        "leads":                     _act("lead", "leads"),
+        "leads":                     _act("lead"),
         "cpl":                       _cpa("lead"),
-        "conversas_iniciadas":       _act("onsite_conversion.messaging_conversation_started_7d",
-                                         "conversas"),
+        "conversas_iniciadas":       _act("onsite_conversion.messaging_conversation_started_7d"),
+        "video_play_actions":        _vid_play(),
         "video_p25":                 _vid("video_p25_watched_actions"),
         "video_p50":                 _vid("video_p50_watched_actions"),
         "video_p75":                 _vid("video_p75_watched_actions"),
@@ -821,35 +1113,29 @@ def categorize_metrics(raw_groups: dict) -> dict:
         "video_p100":                _vid("video_p100_watched_actions"),
         "video_avg_time":            _vid("video_avg_time_watched_actions"),
         "thruplay":                  _vid("video_thruplay_watched_actions"),
-        "breakdown_age_gender":      raw_groups.get("breakdown_age_gender", {}).get("status", "not_tested"),
-        "breakdown_device":          raw_groups.get("breakdown_device", {}).get("status", "not_tested"),
-        "breakdown_placement":       raw_groups.get("breakdown_placement", {}).get("status", "not_tested"),
+        "video_view_3s":             _vid_3s(),
+        "breakdown_age_gender":      _bd("age_gender"),
+        "breakdown_device":          _bd("device"),
+        "breakdown_placement":       _bd("placement"),
+        "breakdown_placement_pos":   _bd("placement_pos"),
     }
-
-
-# ── Seleção de URL de capa ─────────────────────────────────────────────────────
-
-def _pick_thumbnail_url(creative: dict) -> tuple:
-    """Retorna (url, source_field) escolhendo a melhor origem de capa disponível."""
-    for field in ("thumbnail_url", "image_url"):
-        val = creative.get(field)
-        if val and str(val).startswith("http"):
-            return val, field
-    return None, None
 
 
 # ── Montagem do relatório ─────────────────────────────────────────────────────
 
-def _field_status(creative: dict, key: str) -> dict:
+def _field_entry(creative: dict, key: str) -> dict:
     val = creative.get(key)
     if val is None:
         return {"status": "ausente", "value": None}
+    # Sanitizar URLs de assinatura antes de incluir no relatório
+    if isinstance(val, str) and val.startswith("http"):
+        return {"status": "disponivel", "value": _strip_url_params(val)}
     return {"status": "disponivel", "value": val if not isinstance(val, dict) else "[objeto]"}
 
 
-def build_ad_entry(ad: dict, creative: dict, creative_ext: dict,
-                   thumbnail: dict, insights_raw: dict,
-                   api_version_reported: str) -> dict:
+def build_ad_entry(ad: dict, creative: dict, creative_source: str,
+                   creative_ext: dict, thumbnail: dict,
+                   insights_raw: dict) -> dict:
     fmt, evidences = classify_creative({**creative, **creative_ext})
     metrics_cat    = categorize_metrics(insights_raw.get("_raw_groups", {}))
 
@@ -857,21 +1143,21 @@ def build_ad_entry(ad: dict, creative: dict, creative_ext: dict,
     adset    = ad.get("adset") or {}
 
     creative_fields = {
-        k: _field_status(creative, k)
+        k: _field_entry(creative, k)
         for k in ("title", "body", "image_url", "thumbnail_url", "video_id",
                   "call_to_action_type", "object_url", "instagram_permalink_url",
                   "object_story_id", "effective_object_story_id", "image_hash")
     }
-    creative_fields["object_story_spec"]  = _field_status(creative_ext, "object_story_spec")
-    creative_fields["asset_feed_spec"]    = _field_status(creative_ext, "asset_feed_spec")
+    creative_fields["object_story_spec"] = _field_entry(creative_ext, "object_story_spec")
+    creative_fields["asset_feed_spec"]   = _field_entry(creative_ext, "asset_feed_spec")
 
     return {
-        "ad_id":          ad.get("id"),
-        "ad_name":        ad.get("name"),
-        "status":         ad.get("status"),
+        "ad_id":           ad.get("id"),
+        "ad_name":         ad.get("name"),
+        "status":          ad.get("status"),
         "effective_status": ad.get("effective_status"),
-        "created_time":   ad.get("created_time"),
-        "updated_time":   ad.get("updated_time"),
+        "created_time":    ad.get("created_time"),
+        "updated_time":    ad.get("updated_time"),
         "campaign": {
             "id":        campaign.get("id") or ad.get("campaign_id"),
             "name":      campaign.get("name"),
@@ -882,14 +1168,16 @@ def build_ad_entry(ad: dict, creative: dict, creative_ext: dict,
             "name": adset.get("name"),
         },
         "creative": {
-            "creative_id":    creative.get("id"),
-            "creative_name":  creative.get("name"),
-            "format":         fmt,
+            "creative_id":     creative.get("id"),
+            "creative_name":   creative.get("name"),
+            "creative_source": creative_source,
+            "format":          fmt,
             "format_evidence": evidences,
-            "fields":         creative_fields,
+            "fields":          creative_fields,
         },
         "thumbnail_validation": thumbnail,
-        "metrics": metrics_cat,
+        "metrics":              metrics_cat,
+        "insights_period":      insights_raw.get("_period", {}),
     }
 
 
@@ -898,11 +1186,11 @@ def build_report(account_info: dict, api_version: str, api_version_reported: str
                  limitations: list, recommendations: list) -> dict:
     return {
         "poc_meta_v2": {
-            "version":              "2.0.0-poc",
+            "version":               "2.1.0-poc",
             "api_version_requested": api_version,
-            "api_version_reported":  api_version_reported,
-            "generated_at":         datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "total_requests":       request_count,
+            "api_version_reported":  api_version_reported or "nao_detectado",
+            "generated_at":          datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "total_requests":        request_count,
             "account": {
                 "id":       account_info.get("id"),
                 "name":     account_info.get("name"),
@@ -929,24 +1217,25 @@ def save_report(report: dict, output_dir: str) -> str:
 
 def print_summary(report: dict, log_path: str) -> None:
     data = report["poc_meta_v2"]
-    print("\n" + "=" * 65)
-    print("  META ADS CREATIVES AUDIT – POC v2")
-    print("=" * 65)
+    print("\n" + "=" * 70)
+    print("  META ADS CREATIVES AUDIT – POC v2.1")
+    print("=" * 70)
     print(f"  Conta       : {data['account']['name']}")
-    print(f"  API Version : {data['api_version_requested']} (reportada: {data['api_version_reported']})")
+    print(f"  API solicit.: {data['api_version_requested']}")
+    print(f"  API efetiva : {data['api_version_reported']}")
     print(f"  Requisições : {data['total_requests']}")
     print(f"  Anúncios    : {data['ads_audited']}")
-    print("-" * 65)
+    print("-" * 70)
     for ad in data["ads"]:
         fmt    = ad["creative"]["format"]
         status = ad.get("effective_status", "?")
         thumb  = "✓" if ad["thumbnail_validation"].get("valid") else "✗"
         metrics_ok = sum(
             1 for v in ad["metrics"].values()
-            if v == "available_with_value"
+            if isinstance(v, dict) and v.get("status") == "available_with_value"
         )
         print(f"  [{thumb}] {ad['ad_id']} | {fmt:<10} | {status:<20} | métricas_ok={metrics_ok}")
-    print("=" * 65)
+    print("=" * 70)
     print(f"  Log: {log_path}\n")
 
 
@@ -954,129 +1243,135 @@ def print_summary(report: dict, log_path: str) -> None:
 
 def parse_args():
     import argparse
-    p = argparse.ArgumentParser(description="Meta Ads Creatives Audit – POC v2")
+    p = argparse.ArgumentParser(description="Meta Ads Creatives Audit – POC v2.1")
     p.add_argument("--output-dir", default=os.path.join(os.path.dirname(__file__), "reports"))
     p.add_argument("--dry-run", action="store_true",
                    help="Valida token e conta sem recuperar anúncios")
-    p.add_argument("--limit", type=int, default=5,
-                   help="Número de anúncios alvo (padrão: 5)")
+    p.add_argument("--limit", type=int, default=_ADS_LIMIT,
+                   help=f"Número de anúncios alvo (padrão: {_ADS_LIMIT})")
     p.add_argument("--skip-thumbnails", action="store_true",
                    help="Pula validação de capas")
     p.add_argument("--skip-metrics", action="store_true",
                    help="Pula busca de métricas")
+    p.add_argument("--insights-since", default=None,
+                   help="Início do período de insights (YYYY-MM-DD)")
+    p.add_argument("--insights-until", default=None,
+                   help="Fim do período de insights (YYYY-MM-DD)")
     return p.parse_args()
 
 
 def main() -> None:
-    args  = parse_args()
-    creds = load_credentials()
+    args       = parse_args()
+    creds      = load_credentials()
+    exec_start = time.monotonic()
 
     log_dir  = os.path.join(os.path.dirname(__file__), "logs")
     logger   = _setup_logging(creds["token"], log_dir)
     log_path = logger.handlers[0].baseFilename if hasattr(logger.handlers[0], "baseFilename") \
                else os.path.join(log_dir, "audit.log")
 
-    logger.info("=" * 65)
-    logger.info("  Meta Ads Creatives Audit – POC v2.0.0")
+    logger.info("=" * 70)
+    logger.info("  Meta Ads Creatives Audit – POC v2.1.0")
     logger.info("  API: %s | Conta: %s", creds["api_version"], creds["account_id"])
-    logger.info("=" * 65)
+    logger.info("=" * 70)
 
-    client = MetaAPIClient(creds["token"], creds["account_id"],
-                           creds["api_version"], logger)
+    date_params = _make_date_params(args.insights_since, args.insights_until)
+    if args.insights_since:
+        logger.info("Período insights: %s → %s", args.insights_since, args.insights_until)
+    else:
+        logger.info("Período insights: lifetime (sem filtro de data)")
 
-    # 1. Verificar token
+    client = MetaAPIClient(
+        creds["token"], creds["account_id"], creds["api_version"],
+        logger, exec_start=exec_start,
+    )
+
     try:
         client.verify_token()
     except Exception:
         logger.error("Token inválido – abortando.")
         sys.exit(2)
 
-    # 2. Info da conta
     try:
         account_info = client.get_account_info()
     except Exception:
         logger.error("Falha ao obter informações da conta – abortando.")
         sys.exit(3)
 
-    # API version reportada (heurística: mesma se não houver divergência)
-    api_version_reported = creds["api_version"]
-
     if args.dry_run:
         logger.info("dry-run: encerrado após validação de credenciais.")
         print(f"\n[DRY-RUN OK] Conta: {account_info.get('name')} | "
-              f"API: {creds['api_version']}\n")
+              f"API solicit.: {creds['api_version']} | "
+              f"API efetiva: {client.api_version_reported or 'nao_detectado'}\n")
         return
 
-    # 3. Buscar pool de anúncios
     try:
         pool = client.fetch_ad_pool(limit=_MAX_ADS_POOL)
     except Exception:
         logger.error("Falha ao buscar anúncios – abortando.")
         sys.exit(4)
 
-    if not pool:
+    total_pool = len(pool.get("active", [])) + len(pool.get("historical", []))
+    if total_pool == 0:
         logger.warning("Nenhum anúncio encontrado na conta.")
         sys.exit(5)
 
-    # 4. Selecionar 5 diversos
     selected = select_diverse_ads(pool, limit=args.limit)
-    logger.info("Anúncios selecionados: %d", len(selected))
+    logger.info("Anúncios selecionados: %d (ativos+históricos)", len(selected))
 
     thumb_validator = ThumbnailValidator(logger)
     ad_entries: list = []
     limitations: list = []
 
     for ad in selected:
-        creatives = ad.get("adcreatives", {}).get("data", [])
-        creative  = creatives[0] if creatives else {}
-        cr_id     = creative.get("id", "")
+        creative, cr_source = _extract_creative_from_pool_ad(ad)
+        cr_id = creative.get("id", "")
 
-        # 5. Campos estendidos do criativo
         creative_ext: dict = {}
         if cr_id:
             time.sleep(_RATE_PAUSE)
             creative_ext = client.fetch_creative_extended(cr_id)
 
-        # 6. Validação da capa
+        # Validação de capa com fallback thumbnail_url → image_url
         thumb_result: dict = {"valid": None, "issues": ["skipped"]}
         if not args.skip_thumbnails:
-            thumb_url, thumb_field = _pick_thumbnail_url(creative)
-            if thumb_url:
-                thumb_result = thumb_validator.validate(thumb_url, ad.get("id", ""))
-                thumb_result["source_field"] = thumb_field
-            else:
-                thumb_result = {"valid": False, "issues": ["url_nao_disponivel"]}
-                limitations.append(f"ad_id={ad.get('id')}: thumbnail/image_url ausente")
+            merged_cr = {**creative, **creative_ext}
+            thumb_result = thumb_validator.validate_with_fallback(merged_cr, ad.get("id", ""))
+            if not thumb_result.get("valid"):
+                issues = thumb_result.get("issues", [])
+                limitations.append(f"ad_id={ad.get('id')}: capa inválida – {'; '.join(issues)}")
 
-        # 7. Métricas
-        insights_raw: dict = {"_raw_groups": {}}
+        # Métricas
+        insights_raw: dict = {"_raw_groups": {}, "_period": date_params}
         if not args.skip_metrics and ad.get("id"):
             time.sleep(_RATE_PAUSE)
-            insights_raw = client.fetch_ad_insights(ad["id"])
+            insights_raw = client.fetch_ad_insights(ad["id"], date_params)
 
-        entry = build_ad_entry(ad, creative, creative_ext,
-                               thumb_result, insights_raw, api_version_reported)
+        entry = build_ad_entry(ad, creative, cr_source, creative_ext,
+                               thumb_result, insights_raw)
         ad_entries.append(entry)
-        logger.info("Processado: ad_id=%s formato=%s capa_válida=%s",
+        logger.info("Processado: ad_id=%s formato=%s capa=%s cr_source=%s",
                     ad.get("id"), entry["creative"]["format"],
-                    thumb_result.get("valid"))
+                    thumb_result.get("valid"), cr_source)
 
-    # 8. Recomendações
     recommendations = [
-        "Usar token de sistema de longa duração para produção.",
-        "Implementar cache de creative_id → formato para evitar re-classificações.",
-        "Armazenar thumbnail_url no Supabase com TTL para evitar downloads repetidos.",
-        "Testar breakdowns de age_gender somente em anúncios com ≥1000 impressões.",
-        "Validar permissão 'ads_read' e 'read_insights' no token antes de cada run.",
+        "Token de sistema de longa duração para produção.",
+        "Usar creative{} como campo primário – confirmado como mais confiável.",
+        "Para SHARE sem video_id/image_url, ampliar investigação de object_story_spec.",
+        "Métricas de ranking disponíveis apenas para campanhas recentes e ativas.",
+        "Breakdowns de age,gender exigem volume mínimo de impressões.",
+        "Período lifetime pode omitir dados de janelas curtas (ThruPlay 7d).",
     ]
 
-    # 9. Relatório
-    report    = build_report(account_info, creds["api_version"], api_version_reported,
-                              ad_entries, client.request_count, limitations, recommendations)
-    rpt_path  = save_report(report, args.output_dir)
+    report   = build_report(account_info, creds["api_version"],
+                             client.api_version_reported,
+                             ad_entries, client.request_count,
+                             limitations, recommendations)
+    rpt_path = save_report(report, args.output_dir)
     print_summary(report, log_path)
     logger.info("Relatório salvo: %s", rpt_path)
-    logger.info("Requisições totais: %d", client.request_count)
+    logger.info("Requisições totais: %d | Tempo: %.1fs",
+                client.request_count, time.monotonic() - exec_start)
 
 
 if __name__ == "__main__":
