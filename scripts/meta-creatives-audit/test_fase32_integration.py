@@ -26,6 +26,7 @@ def response(payload, status=200, headers=None):
     r = requests.Response()
     r.status_code = status
     r._content = json.dumps(payload).encode()
+    r._content_consumed = True
     r.headers.update(headers or {"facebook-api-version":"v25.0"})
     r.url = "https://graph.facebook.com/v25.0/test"
     return r
