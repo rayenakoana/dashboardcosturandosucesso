@@ -42,11 +42,13 @@ import sys
 import time
 import urllib.parse
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from PIL import Image
+from safe_media import download as pinned_download, MAX_PIXELS
 
 # ---------------------------------------------------------------------------
 # Importa da auditoria v2.2 – não reescreve lógica já validada
@@ -57,12 +59,13 @@ from audit_meta_creatives import (
     analyze_creative,
     categorize_metrics,
     classify_creative,
+    select_diverse_ads,
     _DEFAULT_API_VERSION as _META_API_VERSION,
     _is_private_host,
     _check_media_url,
 )
 
-__version__ = "3.1.0-poc"
+__version__ = "3.2.0-pilot"
 
 logger = logging.getLogger(__name__)
 
@@ -145,90 +148,10 @@ def _validate_resolved_ips(hostname: str) -> bool:
     return True
 
 
-def _safe_stream_download(
-    session: requests.Session,
-    url: str,
-    max_bytes: int = _MAX_UPLOAD_BYTES,
-    timeout: int = 20,
-) -> Optional[bytes]:
-    """
-    Faz download seguro com:
-      - Validação de URL antes de conectar
-      - allow_redirects=False (valida Location manualmente)
-      - Limite de bytes DURANTE streaming (não após)
-      - No máximo 3 redirects
-    Retorna None se qualquer validação falhar.
-    """
-    _MAX_HOPS = 3
-    current_url = url
-
-    for hop in range(_MAX_HOPS + 1):
-        parsed = urllib.parse.urlparse(current_url)
-        if parsed.scheme != "https":
-            logger.debug("URL não-HTTPS rejeitada: %s", current_url)
-            return None
-
-        hostname = parsed.hostname or ""
-        if not hostname:
-            return None
-
-        # Valida todos os IPs resolvidos antes de conectar
-        if not _validate_resolved_ips(hostname):
-            logger.debug("Hostname bloqueado (IP privado/inválido): %s", hostname)
-            return None
-
-        try:
-            resp = session.get(
-                current_url,
-                timeout=timeout,
-                stream=True,
-                allow_redirects=False,
-            )
-        except Exception as exc:
-            logger.debug("Erro de conexão %s: %s", current_url, exc)
-            return None
-
-        if resp.status_code in (301, 302, 303, 307, 308):
-            if hop >= _MAX_HOPS:
-                logger.debug("Máximo de redirects atingido para %s", url)
-                return None
-            location = resp.headers.get("Location", "")
-            if not location:
-                return None
-            # Nunca segue redirects com token (Supabase / Meta autenticado)
-            if "access_token" in location or "token=" in location:
-                logger.warning("Redirect com token bloqueado: %s", location)
-                return None
-            current_url = urllib.parse.urljoin(current_url, location)
-            resp.close()
-            continue
-
-        if resp.status_code != 200:
-            resp.close()
-            return None
-
-        # Lê bytes com limite durante streaming
-        chunks: List[bytes] = []
-        total = 0
-        try:
-            for chunk in resp.iter_content(chunk_size=_STREAM_CHUNK_SIZE):
-                if chunk:
-                    total += len(chunk)
-                    if total > max_bytes:
-                        logger.warning("Stream excedeu %d bytes, abortando", max_bytes)
-                        resp.close()
-                        return None
-                    chunks.append(chunk)
-        except Exception as exc:
-            logger.debug("Erro durante streaming: %s", exc)
-            resp.close()
-            return None
-        finally:
-            resp.close()
-
-        return b"".join(chunks)
-
-    return None
+def _safe_stream_download(session, url, max_bytes=_MAX_UPLOAD_BYTES, timeout=20):
+    """Compatibilidade: transporte fixado ao IP; session não é utilizada."""
+    data, _ = pinned_download(url, max_bytes=max_bytes, timeout=timeout)
+    return data
 
 
 # ---------------------------------------------------------------------------
@@ -247,6 +170,7 @@ class ImageResult:
     meta_height: Optional[int] = None
     original_width: Optional[int] = None
     original_height: Optional[int] = None
+    meta_hash: Optional[str] = None
 
     @property
     def pixel_area(self) -> int:
@@ -305,50 +229,35 @@ class ImageRecoveryPipeline:
         self._api = api_client
         self._session = session
 
-    def recover(
-        self,
-        creative: Dict[str, Any],
-        ad_account_id: str,
-        meta_hash: Optional[str] = None,
-    ) -> Optional[ImageResult]:
-        candidates: List[ImageResult] = []
-
-        # Estratégia A: image_url direto
-        image_url = creative.get("image_url")
-        if image_url:
-            result = self._try_download(image_url, "image_url")
+    def recover_all(self, creative, ad_account_id, meta_hash=None):
+        candidates = []
+        if creative.get("image_url"):
+            result = self._try_download(creative["image_url"], "image_url")
             if result:
                 candidates.append(result)
-
-        # Estratégia B: thumbnail HD via Graph API
-        # Os params thumbnail_width/height são do request ao Graph API, NÃO da CDN.
-        # A URL CDN retornada pela API não deve ser modificada.
-        creative_id = creative.get("id")
-        if creative_id:
-            result = self._try_thumbnail_hd(creative_id)
+        hashes = _extract_all_hashes(creative)
+        if meta_hash and meta_hash not in hashes:
+            hashes.append(meta_hash)
+        cid = creative.get("id")
+        if cid:
+            result = self._try_thumbnail_hd(cid)
             if result:
                 candidates.append(result)
-        elif creative.get("thumbnail_url"):
-            # Fallback: thumbnail_url já disponível (sem chamar a API novamente)
+        if not any(x.source_field == "thumbnail_url" for x in candidates) and creative.get("thumbnail_url"):
             result = self._try_download(creative["thumbnail_url"], "thumbnail_url")
             if result:
                 candidates.append(result)
+        if hashes:
+            candidates.extend(self._try_adimages(ad_account_id, hashes))
+        unique = {}
+        for result in candidates:
+            key = _sha256(result.data)
+            if key not in unique or (result.meta_hash and not unique[key].meta_hash):
+                unique[key] = result
+        return list(unique.values())
 
-        # Estratégia C: adimages com TODOS os hashes extraídos
-        all_hashes = _extract_all_hashes(creative)
-        # Adiciona meta_hash externo se não estiver na lista
-        if meta_hash and meta_hash not in all_hashes:
-            all_hashes.insert(0, meta_hash)
-
-        if all_hashes:
-            result = self._try_adimages(ad_account_id, all_hashes)
-            if result:
-                candidates.append(result)
-
-        if not candidates:
-            return None
-
-        return self._select_best(candidates)
+    def recover(self, creative, ad_account_id, meta_hash=None):
+        return self._select_best(self.recover_all(creative, ad_account_id, meta_hash))
 
     def _try_thumbnail_hd(self, creative_id: str) -> Optional[ImageResult]:
         """
@@ -370,56 +279,42 @@ class ImageRecoveryPipeline:
                 # Usa a URL CDN como foi retornada pela API — sem modificações
                 return self._try_download(cdn_url, "thumbnail_url")
         except Exception as exc:
-            logger.debug("Falha thumbnail HD creative_id=%s: %s", creative_id, exc)
+            logger.debug("Falha thumbnail HD creative_id=%s: %s", creative_id, type(exc).__name__)
         return None
 
-    def _try_adimages(
-        self, ad_account_id: str, hashes: List[str]
-    ) -> Optional[ImageResult]:
-        """Consulta adimages com todos os hashes; seleciona candidato de maior resolução."""
-        try:
-            resp = self._api._get(
-                f"/{ad_account_id}/adimages",
-                params={
-                    "hashes": json.dumps(hashes),
+    def _try_adimages(self, ad_account_id, hashes):
+        candidates = []
+        for start in range(0, len(hashes), 25):
+            batch = hashes[start:start+25]
+            try:
+                resp = self._api._get(f"/{ad_account_id}/adimages", params={
+                    "hashes": json.dumps(batch),
                     "fields": "hash,url,width,height,original_width,original_height",
-                },
-            )
-            images = resp.get("data", [])
-            if not images:
-                return None
+                })
+                for item in resp.get("data", []):
+                    if item.get("hash") not in batch or not item.get("url"):
+                        continue
+                    result = self._try_download(item["url"], "adimages")
+                    if result:
+                        result.meta_hash = item["hash"]
+                        result.meta_width = item.get("width")
+                        result.meta_height = item.get("height")
+                        result.original_width = item.get("original_width")
+                        result.original_height = item.get("original_height")
+                        candidates.append(result)
+            except Exception as exc:
+                logger.warning("Falha adimages: %s", type(exc).__name__)
+        return candidates
 
-            # Coleta todos os candidatos da resposta
-            best: Optional[ImageResult] = None
-            for img_data in images:
-                url = img_data.get("url")
-                if not url:
-                    continue
-                result = self._try_download(url, "adimages")
-                if result:
-                    result.meta_width = img_data.get("width")
-                    result.meta_height = img_data.get("height")
-                    result.original_width = img_data.get("original_width")
-                    result.original_height = img_data.get("original_height")
-                    if best is None or result.pixel_area > best.pixel_area:
-                        best = result
-            return best
-        except Exception as exc:
-            logger.debug("Falha adimages hashes=%s: %s", hashes[:2], exc)
-            return None
-
-    def _try_download(self, url: str, source_field: str) -> Optional[ImageResult]:
-        """Download seguro com validação SSRF."""
+    def _try_download(self, url, source_field):
         try:
-            data = _safe_stream_download(self._session, url)
-            if data is None:
-                return None
-            if len(data) > _MAX_UPLOAD_BYTES:
-                logger.warning("Imagem %s > 10 MB, ignorando", source_field)
-                return None
-            return self._parse_image(data, source_field, url)
+            def budget():
+                self._api._check_timeout()
+                self._api.request_count += 1
+            data, mime = pinned_download(url, max_bytes=_MAX_UPLOAD_BYTES, budget=budget)
+            return self._parse_image(data, source_field, url, mime)
         except Exception as exc:
-            logger.debug("Falha download %s: %s", source_field, exc)
+            logger.warning("Falha download %s: %s", source_field, type(exc).__name__)
             return None
 
     @staticmethod
@@ -438,33 +333,22 @@ class ImageRecoveryPipeline:
         return max(pool, key=lambda r: r.pixel_area)
 
     @staticmethod
-    def _parse_image(
-        data: bytes, source_field: str, url: str
-    ) -> Optional[ImageResult]:
+    def _parse_image(data, source_field, url, header_mime=None):
         try:
-            buf = io.BytesIO(data)
-            img = Image.open(buf)
-            img.verify()          # detecta corrupção antes de decodificar
-            buf.seek(0)
-            img = Image.open(buf)
-            img.load()            # decodifica completamente
-            mime = Image.MIME.get(img.format or "", "image/jpeg")
-            if mime not in _SUPPORTED_MIME:
-                return None
-            # Limita pixels antes de processar (evita decompression bomb)
-            w, h = img.size
-            if w * h > 89_478_485:  # ~89MP – limite Pillow padrão
-                return None
-            return ImageResult(
-                data=data,
-                mime_type=mime,
-                width=w,
-                height=h,
-                source_field=source_field,
-                source_url_sanitized=_sanitize_url(url),
-            )
+            with Image.open(io.BytesIO(data)) as img:
+                w, h = img.size
+                mime = Image.MIME.get(img.format or "")
+                if w*h > MAX_PIXELS or min(w,h) < 1 or mime not in _SUPPORTED_MIME:
+                    return None
+                if header_mime is not None and mime != header_mime:
+                    return None
+                img.verify()
+            with Image.open(io.BytesIO(data)) as img:
+                img.load()
+            return ImageResult(data=data, mime_type=mime, width=w, height=h,
+                               source_field=source_field, source_url_sanitized="")
         except Exception as exc:
-            logger.debug("Pillow falhou (%s): %s", source_field, exc)
+            logger.debug("Imagem inválida: %s", type(exc).__name__)
             return None
 
 
@@ -675,20 +559,18 @@ def _build_creative_row(
         "effective_status": ad.get("effective_status"),
         "delivery_has_history": has_history,
         "delivery_note": "insights retornaram dados" if has_history else None,
-        "media_format": analysis.get("format"),
+        "media_format": analysis.get("media_format"),
         "format_configured": ad_formats[0] if ad_formats else None,
-        "format_evidence": json.dumps(analysis.get("evidence", [])),
-        "format_analysis": json.dumps(analysis),
+        "format_evidence": analysis.get("format_evidence", []),
+        "format_analysis": analysis,
         "is_dynamic": analysis.get("is_dynamic", False),
         "text_variations": analysis.get("text_variations", 0),
-        "image_assets_count": analysis.get("image_assets_count", 0),
-        "video_assets_count": analysis.get("video_assets_count", 0),
+        "image_assets_count": analysis.get("image_assets", 0),
+        "video_assets_count": analysis.get("video_assets", 0),
         "has_carousel": analysis.get("has_carousel", False),
-        "ad_formats": json.dumps(ad_formats) if ad_formats else None,
-        "asset_feed_spec": json.dumps(_sanitize_spec(afs)) if afs else None,
-        "object_story_spec": json.dumps(
-            _sanitize_spec(creative.get("object_story_spec") or {})
-        ),
+        "ad_formats": ad_formats,
+        "asset_feed_spec": _sanitize_spec(afs) if afs else None,
+        "object_story_spec": _sanitize_spec(creative.get("object_story_spec") or {}),
         "creative_name": creative.get("name"),
         "creative_source": "creative" if creative.get("id") else "none",
         "creative_title": (
@@ -707,7 +589,7 @@ def _build_creative_row(
             .get("call_to_action", {})
             .get("type")
         ),
-        "object_url": creative.get("object_url"),
+        "object_url": None,
         "meta_created_time": creative.get("created_time"),
         "meta_updated_time": creative.get("updated_time"),
         "sync_version": sync_version,
@@ -716,10 +598,16 @@ def _build_creative_row(
     }
 
 
-def _sanitize_spec(spec: Dict[str, Any]) -> Dict[str, Any]:
-    """Remove campos com URLs assinadas que expiram."""
-    _DROP_URL_KEYS = {"image_url", "thumbnail_url", "picture", "url"}
-    return {k: v for k, v in spec.items() if k not in _DROP_URL_KEYS}
+def _sanitize_spec(spec):
+    """Remove URLs e segredos recursivamente; não persiste assinaturas de CDN."""
+    if isinstance(spec, dict):
+        return {k: _sanitize_spec(v) for k, v in spec.items()
+                if k.lower() not in {"image_url", "thumbnail_url", "picture", "url", "access_token", "token", "authorization"}}
+    if isinstance(spec, list):
+        return [_sanitize_spec(v) for v in spec]
+    if isinstance(spec, str) and ("https://" in spec or "http://" in spec):
+        return "[URL omitida]"
+    return spec
 
 
 def _build_asset_row(
@@ -756,76 +644,35 @@ def _build_asset_row(
     }
 
 
-def _build_metrics_row(
-    ad_account_id: str,
-    ad_id: str,
-    raw_groups: Dict[str, Any],
-    sync_version: str,
-) -> Dict[str, Any]:
-    """
-    CORREÇÃO Fase 3.1:
-    categorize_metrics() retorna dicts {"status": "...", "value": "73"}.
-    Extrai o valor numérico (.value) para as colunas métricas.
-    Preserva o .status em colunas _status separadas.
-    """
-    metrics = categorize_metrics(raw_groups)
-
-    def _val(key: str) -> Optional[float]:
-        """Extrai valor numérico de um resultado de categorize_metrics."""
-        item = metrics.get(key)
-        if item is None:
-            return None
-        if isinstance(item, dict):
-            return _safe_numeric(item.get("value"))
-        return _safe_numeric(item)
-
-    def _status(key: str) -> Optional[str]:
-        """Extrai status de um resultado de categorize_metrics."""
-        item = metrics.get(key)
-        if isinstance(item, dict):
-            return item.get("status")
-        return None
-
-    # period_since e period_until devem ser explícitos (não nullable no UNIQUE)
-    period_since = raw_groups.get("date_start")
-    period_until = raw_groups.get("date_stop")
-
-    return {
-        "ad_account_id": ad_account_id,
-        "ad_id": ad_id,
-        "period_since": period_since,
-        "period_until": period_until,
-        "date_preset": raw_groups.get("date_preset", "last_90d"),
-        "quality_ranking": _val("quality_ranking"),
-        "quality_ranking_status": _status("quality_ranking") or metrics.get("quality_ranking_status"),
-        "engagement_rate_ranking": _val("engagement_rate_ranking"),
-        "engagement_rate_ranking_status": _status("engagement_rate_ranking") or metrics.get("engagement_rate_ranking_status"),
-        "conversion_rate_ranking": _val("conversion_rate_ranking"),
-        "conversion_rate_ranking_status": _status("conversion_rate_ranking") or metrics.get("conversion_rate_ranking_status"),
-        "clicks": _val("clicks"),
-        "cpc": _val("cpc"),
-        "inline_link_clicks": _val("inline_link_clicks"),
-        "inline_link_click_ctr": _val("inline_link_click_ctr"),
-        "outbound_clicks": _val("outbound_clicks"),
-        "outbound_clicks_ctr": _val("outbound_clicks_ctr"),
-        "ctr": _val("ctr"),
-        "cost_per_inline_link_click": _val("cost_per_inline_link_click"),
-        "video_play_actions": _val("video_play_actions"),
-        "video_view_3s": _val("video_view_3s"),
-        "video_p25": _val("video_p25_watched_actions"),
-        "video_p50": _val("video_p50_watched_actions"),
-        "video_p75": _val("video_p75_watched_actions"),
-        "video_p95": _val("video_p95_watched_actions"),
-        "video_p100": _val("video_p100_watched_actions"),
-        "video_avg_time": _val("video_avg_time_watched_actions"),
-        "thruplay": _val("video_thruplay_watched_actions"),
-        "breakdown_age_gender": json.dumps(raw_groups.get("age_gender", [])),
-        "breakdown_device": json.dumps(raw_groups.get("device_platform", [])),
-        "breakdown_placement": json.dumps(raw_groups.get("publisher_platform", [])),
-        "breakdown_placement_pos": json.dumps(raw_groups.get("placement_position", [])),
-        "raw_groups": json.dumps(raw_groups),
-        "synced_at": _now_iso(),
-    }
+def _build_metrics_row(ad_account_id, ad_id, insights, sync_version):
+    raw = insights.get("_raw_groups", {})
+    direct = raw.get("direct") or {}
+    actions = raw.get("actions") or {}
+    since = direct.get("date_start") or actions.get("date_start")
+    until = direct.get("date_stop") or actions.get("date_stop")
+    metrics = categorize_metrics(raw)
+    row = {"ad_account_id": ad_account_id, "ad_id": ad_id,
+           "period_since": since, "period_until": until,
+           "date_preset": None, "attribution_window": None,
+           "raw_groups": _sanitize_spec({"groups": raw, "status": metrics,
+                                          "requested_period": insights.get("_period"),
+                                          "attribution": insights.get("_attribution")}),
+           "synced_at": _now_iso()}
+    for key in ("quality_ranking", "engagement_rate_ranking", "conversion_rate_ranking"):
+        item = metrics.get(key, {})
+        row[key] = item.get("value")
+        row[key+"_status"] = item.get("status")
+    for key in ("clicks", "cpc", "inline_link_clicks", "inline_link_click_ctr",
+                "outbound_clicks", "outbound_clicks_ctr", "ctr", "cost_per_inline_link_click",
+                "video_play_actions", "video_view_3s", "video_p25", "video_p50",
+                "video_p75", "video_p95", "video_p100", "video_avg_time", "thruplay"):
+        item = metrics.get(key, {})
+        row[key] = _safe_numeric(item.get("value")) if item.get("status") in (
+            "available_with_value", "available_zero") else None
+    for key in ("breakdown_age_gender", "breakdown_device",
+                "breakdown_placement", "breakdown_placement_pos"):
+        row[key] = _sanitize_spec(metrics.get(key, {}))
+    return row
 
 
 # ---------------------------------------------------------------------------
@@ -859,214 +706,86 @@ class CreativesCollector:
             "metrics_written": 0,
         }
 
-    def run(
-        self,
-        ad_account_id: str,
-        discovery_days: int = 90,
-        since: Optional[str] = None,
-        until: Optional[str] = None,
-        max_ads: Optional[int] = None,
-        backfill: bool = False,
-        resume_from: Optional[str] = None,
-    ) -> Dict[str, int]:
-        logger.info(
-            "Iniciando coleta v%s | conta=%s days=%d dry_run=%s backfill=%s",
-            __version__, ad_account_id, discovery_days, self._dry_run, backfill,
-        )
-
-        # CORREÇÃO Fase 3.1: discovery_days passado explicitamente para fetch_ad_pool
-        pool = self._api.fetch_ad_pool(discovery_days=discovery_days)
-        ads = pool.get("active", []) + pool.get("historical", [])
-
-        # Filtro por data se fornecido
-        if since or until:
-            ads = self._filter_by_date(ads, since, until)
-
-        # Backfill: prioriza IDs de wpp.meta_ads_insights não coletados
-        if backfill:
-            ads = self._prioritize_backfill(ads, ad_account_id)
-
-        # Checkpoint/resume
-        if resume_from:
-            ads = self._skip_until(ads, resume_from)
-
-        if max_ads:
-            ads = ads[:max_ads]
-
-        logger.info(
-            "Pool: %d anúncios (ativos=%d históricos=%d)",
-            len(ads), len(pool.get("active", [])), len(pool.get("historical", [])),
-        )
-
+    def run(self, ad_account_id, discovery_days=90, since=None, until=None,
+            max_ads=None, backfill=False, resume_from=None):
+        if not self._dry_run or backfill or resume_from:
+            raise RuntimeError("Fase 3.2 piloto: somente leitura; backfill e gravação bloqueados")
+        if bool(since) != bool(until):
+            raise ValueError("Informe since e until juntos")
+        if not 1 <= discovery_days <= 730:
+            raise ValueError("discovery_days fora do limite")
+        if not since:
+            end = datetime.now(ZoneInfo("America/Sao_Paulo")).date() - timedelta(days=1)
+            until, since = end.isoformat(), (end-timedelta(days=discovery_days-1)).isoformat()
+        if date.fromisoformat(since) > date.fromisoformat(until):
+            raise ValueError("Período invertido")
+        limit = 5 if max_ads is None else max_ads
+        if not 1 <= limit <= 5:
+            raise ValueError("Piloto limitado a cinco anúncios")
+        self._date_params = {"time_range": json.dumps({"since": since, "until": until})}
+        pool = self._api.fetch_ad_pool(date_params=self._date_params)
+        ads = select_diverse_ads(pool, limit=limit)
+        self._stats["selected"] = len(ads)
+        self._stats["period"] = {"since": since, "until": until}
+        self._stats["ads"] = []
         for ad in ads:
             try:
-                self._process_ad(ad, ad_account_id)
+                self._api._check_timeout()
+                result = self._process_ad(ad, ad_account_id)
+                self._stats["ads"].append(result)
                 self._stats["ads_processed"] += 1
+                if not result["metrics_period_confirmed"] or not result["cover_hd"]:
+                    self._stats["ads_error"] += 1
             except Exception as exc:
-                logger.error("Erro processando ad_id=%s: %s", ad.get("id"), exc)
+                logger.error("Falha no anúncio %s: %s", ad.get("id"), type(exc).__name__)
                 self._stats["ads_error"] += 1
-
-        logger.info("Coleta concluída: %s", self._stats)
+        self._stats["status"] = ("complete" if len(ads) == limit and not self._stats["ads_error"] else "partial")
+        self._stats["requests"] = self._api.request_count
         return self._stats
 
-    def _filter_by_date(
-        self,
-        ads: List[Dict[str, Any]],
-        since: Optional[str],
-        until: Optional[str],
-    ) -> List[Dict[str, Any]]:
-        result = []
-        for ad in ads:
-            updated = ad.get("updated_time") or ""
-            if since and updated < since:
-                continue
-            if until and updated > until:
-                continue
-            result.append(ad)
-        return result
-
-    def _prioritize_backfill(
-        self,
-        ads: List[Dict[str, Any]],
-        ad_account_id: str,
-    ) -> List[Dict[str, Any]]:
-        """
-        No modo backfill, adiciona IDs presentes em wpp.meta_ads_insights
-        mas ausentes em wpp.meta_ads_creatives ao início da fila.
-        Requer writer configurado (modo não dry-run).
-        """
-        if self._dry_run or not self._writer:
-            logger.info("[backfill] Modo dry-run; skip priorização de IDs.")
-            return ads
-
-        try:
-            known_ids = {ad.get("id") for ad in ads}
-            # Consulta IDs do insights não ainda coletados
-            resp = requests.get(
-                self._writer._url("meta_ads_insights"),
-                headers={**self._writer._base_headers, "Accept-Profile": _SUPABASE_SCHEMA},
-                params={
-                    "select": "ad_id",
-                    "ad_account_id": f"eq.{self._writer._base.split('//')[1].split('.')[0]}",
-                    "limit": "1000",
-                },
-                timeout=20,
-            )
-            if resp.status_code == 200:
-                insight_ids = {row["ad_id"] for row in resp.json() if row.get("ad_id")}
-                missing = insight_ids - known_ids
-                if missing:
-                    logger.info("[backfill] %d IDs do insights não coletados", len(missing))
-                    # Cria stubs mínimos para os IDs ausentes
-                    stubs = [{"id": aid, "creative": {}} for aid in missing]
-                    return stubs + ads
-        except Exception as exc:
-            logger.warning("[backfill] Falha ao consultar insights: %s", exc)
-        return ads
-
-    def _skip_until(
-        self, ads: List[Dict[str, Any]], resume_from: str
-    ) -> List[Dict[str, Any]]:
-        """Pula anúncios até encontrar resume_from (checkpoint)."""
-        for i, ad in enumerate(ads):
-            if ad.get("id") == resume_from:
-                logger.info("[resume] Retomando a partir de ad_id=%s (posição %d)", resume_from, i)
-                return ads[i:]
-        logger.warning("[resume] ad_id=%s não encontrado; iniciando do começo", resume_from)
-        return ads
-
-    def _process_ad(self, ad: Dict[str, Any], ad_account_id: str) -> None:
+    def _process_ad(self, ad, ad_account_id):
+        if not self._dry_run:
+            raise RuntimeError("Escrita desabilitada nesta revisão")
         ad_id = ad.get("id")
-        creative = ad.get("creative") or {}
+        creative, source = self._api._extract_primary_creative(ad)
+        if not ad_id or not creative.get("id"):
+            raise ValueError("Anúncio ou criativo ausente")
+        extended = self._api.fetch_creative_extended(creative["id"])
+        creative = {**creative, **{k:v for k,v in extended.items() if v is not None}}
         analysis = analyze_creative(creative)
-
-        # CORREÇÃO Fase 3.1: busca insights explicitamente (não lê de _raw_groups do pool)
-        raw_groups: Dict[str, Any] = {}
-        try:
-            if ad_id:
-                insights = self._api.fetch_ad_insights(ad_id)
-                if insights:
-                    raw_groups = insights
-        except Exception as exc:
-            logger.debug("fetch_ad_insights ad_id=%s: %s", ad_id, exc)
-
-        has_history = bool(raw_groups.get("impressions") or raw_groups.get("direct", {}).get("impressions"))
-
-        creative_row = _build_creative_row(
-            ad, creative, analysis, ad_account_id, has_history, __version__
-        )
-
-        # Extrai meta_hash principal (primeiro hash disponível)
-        all_hashes = _extract_all_hashes(creative)
-        meta_hash = all_hashes[0] if all_hashes else None
-
-        # CORREÇÃO Fase 3.1: SHA-256 gerado mesmo sem meta_hash
-        image_result = self._pipeline.recover(creative, ad_account_id, meta_hash)
-
-        if image_result:
-            self._stats["images_downloaded"] += 1
-            storage_path = ""
-
-            if not self._dry_run and self._storage:
-                try:
-                    storage_path, _ = self._storage.upload(
-                        ad_account_id, image_result
-                    )
-                    self._stats["images_uploaded"] += 1
-                except Exception as exc:
-                    logger.warning("Upload falhou ad_id=%s: %s", ad_id, exc)
-                    creative_row["sync_status"] = "error"
-                    creative_row["sync_error"] = str(exc)
-            else:
-                self._stats["images_skipped"] += 1
-
-            asset_row = _build_asset_row(
-                ad_account_id,
-                creative.get("id"),
-                meta_hash,
-                image_result,
-                storage_path,
-                asset_type=_infer_asset_type(analysis),
-            )
-
-            # CORREÇÃO Fase 3.1: persiste asset → recebe UUID real → persiste link N:M
-            if not self._dry_run and self._writer:
-                persisted = self._writer.upsert_asset(asset_row)
-                asset_uuid = (persisted or {}).get("id") if persisted else None
-                if asset_uuid:
-                    self._writer.upsert_ad_asset_link({
-                        "ad_id": ad_id,
-                        "asset_id": asset_uuid,
-                        "ad_account_id": ad_account_id,
-                        "role": _infer_asset_type(analysis),
-                        "position": 0,
-                    })
-                else:
-                    logger.warning("asset_id não retornado para ad_id=%s; link N:M não inserido", ad_id)
-            else:
-                logger.debug("[dry-run] asset: sha256=%s", _sha256(image_result.data)[:16])
-
-        # Persiste criativo
-        if not self._dry_run and self._writer:
-            self._writer.upsert_creative(creative_row)
-            self._stats["creatives_written"] += 1
-        else:
-            logger.debug("[dry-run] creative: %s", creative_row.get("ad_id"))
-
-        # Persiste métricas (somente com período explícito)
-        if raw_groups and raw_groups.get("date_start") and raw_groups.get("date_stop"):
-            metrics_row = _build_metrics_row(
-                ad_account_id, ad_id, raw_groups, __version__
-            )
-            if not self._dry_run and self._writer:
-                self._writer.upsert_metrics(metrics_row)
-                self._stats["metrics_written"] += 1
-            else:
-                logger.debug("[dry-run] metrics: %s", ad_id)
+        insights = self._api.fetch_ad_insights(ad_id, date_params=self._date_params)
+        raw = insights.get("_raw_groups") or {}
+        impressions = _safe_numeric((raw.get("direct") or {}).get("impressions"))
+        has_history = None if impressions is None else impressions > 0
+        creative_row = _build_creative_row(ad, creative, analysis, ad_account_id, has_history, __version__)
+        creative_row["creative_source"] = source
+        metrics_row = _build_metrics_row(ad_account_id, ad_id, insights, __version__)
+        assets = self._pipeline.recover_all(creative, ad_account_id)
+        cover = self._pipeline._select_best(assets)
+        self._stats["images_downloaded"] += len(assets)
+        self._stats["images_skipped"] += len(assets)
+        expected = json.loads(self._date_params["time_range"])
+        period_confirmed = (metrics_row["period_since"] == expected["since"]
+                            and metrics_row["period_until"] == expected["until"])
+        return {
+            "ad_id": ad_id, "creative_id": creative["id"],
+            "effective_status": ad.get("effective_status"),
+            "format": creative_row["media_format"], "format_evidence": creative_row["format_evidence"],
+            "delivery_has_history": has_history,
+            "metrics_period_confirmed": period_confirmed,
+            "period_returned": [metrics_row["period_since"], metrics_row["period_until"]],
+            "metrics": {k:v for k,v in categorize_metrics(raw).items() if not k.startswith("breakdown_")},
+            "breakdown_records": {k:v.get("records") for k,v in categorize_metrics(raw).items() if k.startswith("breakdown_")},
+            "assets": [{"source": a.source_field, "meta_hash": a.meta_hash, "sha256": _sha256(a.data),
+                        "width": a.width, "height": a.height, "mime": a.mime_type,
+                        "size": len(a.data)} for a in assets],
+            "cover_hd": bool(cover and min(cover.width,cover.height) >= 300),
+            "cover_sha256": _sha256(cover.data) if cover else None,
+        }
 
 
 def _infer_asset_type(analysis: Dict[str, Any]) -> str:
-    fmt = analysis.get("format", "UNKNOWN")
+    fmt = analysis.get("media_format", "UNKNOWN")
     if fmt == "VIDEO":
         return "video_thumbnail"
     if fmt == "CAROUSEL":
@@ -1134,6 +853,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = _build_parser().parse_args()
+    if not args.dry_run or args.backfill or args.resume:
+        raise SystemExit("Fase 3.2 piloto: use --dry-run; gravação e backfill bloqueados")
     logging.basicConfig(
         level=getattr(logging, args.log_level),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -1174,6 +895,8 @@ def main() -> None:
         storage = StorageClient(supabase_url, service_key)
         writer = SupabaseWriter(supabase_url, service_key)
 
+    api_client.verify_token()
+    api_client.get_account_info()
     collector = CreativesCollector(
         api_client=api_client,
         storage=storage,
@@ -1190,7 +913,9 @@ def main() -> None:
         backfill=args.backfill,
         resume_from=args.resume,
     )
-    print(json.dumps(stats, indent=2))
+    print(json.dumps(stats, indent=2, ensure_ascii=False))
+    if stats.get("status") != "complete":
+        sys.exit(2)
 
 
 if __name__ == "__main__":
