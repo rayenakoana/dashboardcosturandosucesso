@@ -1,5 +1,12 @@
 {
   "name": "CS Dash – Meta Ads Creatives Collector",
+  "active": false,
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "last",
+    "saveDataErrorExecution": "all",
+    "executionOrder": "v1"
+  },
   "nodes": [
     {
       "parameters": {
@@ -13,20 +20,50 @@
         }
       },
       "id": "cron-trigger",
-      "name": "Cron – Diário 03:00",
+      "name": "Cron – Diário 03:00 BRT",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.1,
-      "position": [240, 300]
+      "position": [240, 300],
+      "notes": "03:00 no fuso America/Sao_Paulo (timezone definido em settings)"
     },
     {
       "parameters": {
-        "command": "cd /home/ubuntu/scripts/meta-creatives-audit && python3 collect_meta_creatives.py --discovery-days 90 --log-level INFO 2>&1"
+        "url": "http://localhost:8765/collect",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Collector-Token",
+              "value": "={{ $env.COLLECTOR_INTERNAL_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "discovery_days": 90,
+          "dry_run": false
+        },
+        "options": {
+          "timeout": 1800000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
       },
-      "id": "execute-collector",
-      "name": "Executar Coletor v3",
-      "type": "n8n-nodes-base.executeCommand",
-      "typeVersion": 1,
-      "position": [460, 300]
+      "id": "http-trigger-collector",
+      "name": "HTTP – Disparar Coletor v3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "notes": "CORREÇÃO Fase 3.1: n8n roda em container Docker. Execute Command acessa filesystem do container, não da VPS host.\nSolução: coletor expõe endpoint HTTP local (porta 8765) via serviço systemd na VPS. n8n chama via HTTP ao host (host.docker.internal ou IP da VPS). COLLECTOR_INTERNAL_TOKEN é variável de ambiente no n8n.\n\nPara configurar o serviço HTTP na VPS, veja backfill_strategy.md seção 'Integração Docker'.\n\nAlternativa sem serviço extra: usar SSH node com credencial SSH se o n8n tiver acesso."
     },
     {
       "parameters": {
@@ -39,8 +76,8 @@
           "conditions": [
             {
               "id": "exit-code-check",
-              "leftValue": "={{ $json.exitCode }}",
-              "rightValue": 0,
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
               "operator": {
                 "type": "number",
                 "operation": "equals"
@@ -75,8 +112,26 @@
             {
               "id": "output-preview",
               "name": "output",
-              "value": "={{ $('Executar Coletor v3').item.json.stdout.slice(0, 500) }}",
+              "value": "={{ JSON.stringify($json.body).slice(0, 500) }}",
               "type": "string"
+            },
+            {
+              "id": "ads-processed",
+              "name": "ads_processed",
+              "value": "={{ ($json.body || {}).ads_processed || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "ads-error",
+              "name": "ads_error",
+              "value": "={{ ($json.body || {}).ads_error || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "images-uploaded",
+              "name": "images_uploaded",
+              "value": "={{ ($json.body || {}).images_uploaded || 0 }}",
+              "type": "number"
             }
           ]
         }
@@ -106,7 +161,7 @@
             {
               "id": "error-output",
               "name": "output",
-              "value": "={{ $('Executar Coletor v3').item.json.stderr.slice(0, 1000) }}",
+              "value": "={{ JSON.stringify($json).slice(0, 1000) }}",
               "type": "string"
             }
           ]
@@ -134,9 +189,15 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
+            "run_id": "={{ 'n8n_' + $now.toFormat('yyyyMMdd_HHmmss') }}",
+            "ad_account_id": "={{ $env.META_AD_ACCOUNT_ID }}",
             "status": "={{ $json.status }}",
-            "ran_at": "={{ $json.ran_at }}",
-            "output_preview": "={{ $json.output }}"
+            "finished_at": "={{ $json.ran_at }}",
+            "ads_processed": "={{ $json.ads_processed }}",
+            "ads_error": "={{ $json.ads_error }}",
+            "images_uploaded": "={{ $json.images_uploaded }}",
+            "collector_version": "3.1.0-poc",
+            "dry_run": false
           }
         },
         "options": {}
@@ -146,7 +207,40 @@
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
       "position": [1120, 200],
-      "notes": "Requer tabela wpp.meta_ads_collector_runs (opcional, criar se necessário)"
+      "notes": "Tabela wpp.meta_ads_collector_runs criada em migration_v3_up.sql (Fase 3.1)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "wpp",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "meta_ads_collector_runs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ 'n8n_' + $now.toFormat('yyyyMMdd_HHmmss') }}",
+            "ad_account_id": "={{ $env.META_AD_ACCOUNT_ID }}",
+            "status": "error",
+            "finished_at": "={{ $json.ran_at }}",
+            "error_message": "={{ $json.output }}",
+            "collector_version": "3.1.0-poc",
+            "dry_run": false
+          }
+        },
+        "options": {}
+      },
+      "id": "supabase-log-error",
+      "name": "Supabase – Log execução ERRO",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1120, 500]
     },
     {
       "parameters": {
@@ -160,23 +254,23 @@
       "name": "Email – Alerta de erro",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [1120, 420],
+      "position": [1340, 500],
       "notes": "Configurar credencial de email no n8n antes de ativar"
     }
   ],
   "connections": {
-    "Cron – Diário 03:00": {
+    "Cron – Diário 03:00 BRT": {
       "main": [
         [
           {
-            "node": "Executar Coletor v3",
+            "node": "HTTP – Disparar Coletor v3",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Executar Coletor v3": {
+    "HTTP – Disparar Coletor v3": {
       "main": [
         [
           {
@@ -220,6 +314,17 @@
       "main": [
         [
           {
+            "node": "Supabase – Log execução ERRO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase – Log execução ERRO": {
+      "main": [
+        [
+          {
             "node": "Email – Alerta de erro",
             "type": "main",
             "index": 0
@@ -228,24 +333,5 @@
       ]
     }
   },
-  "pinData": {},
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": ""
-  },
-  "staticData": null,
-  "tags": [
-    {
-      "createdAt": "2026-11-30T00:00:00.000Z",
-      "updatedAt": "2026-11-30T00:00:00.000Z",
-      "id": "meta-ads-creatives",
-      "name": "meta-ads-creatives"
-    }
-  ],
-  "triggerCount": 0,
-  "updatedAt": "2026-11-30T00:00:00.000Z",
-  "versionId": "fase3-v1",
-  "active": false
+  "pinData": {}
 }

@@ -1,6 +1,6 @@
 # Arquitetura – CS Dash | Fase 3 | Meta Ads Creatives Intelligence
 
-**Versão:** 3.0.0-poc | **Data:** 2026-11-30 | **Status:** Aguardando revisão técnica
+**Versão:** 3.1.0-poc | **Data:** 2026-11-30 | **Status:** Aguardando revisão técnica (Fase 3.1 — 10 correções aplicadas)
 
 ---
 
@@ -16,17 +16,19 @@ VPS (coletor)
   ├── audit_meta_creatives.py (v2.2) ← validado: 139 testes
   │     fetch_ad_pool / classify_creative / analyze_creative / categorize_metrics
   │
-  └── collect_meta_creatives.py (v3.0) ← este módulo
-        ImageRecoveryPipeline
-        StorageClient
-        SupabaseWriter
-        CreativesCollector
+  └── collect_meta_creatives.py (v3.1) ← este módulo
+        ImageRecoveryPipeline (seleção por melhor resolução)
+        StorageClient (bucket PRIVADO; signed URL temporária)
+        SupabaseWriter (Content-Profile headers; asset UUID real)
+        CreativesCollector (fetch_ad_insights() explícito)
               │
-              ├─→ Supabase Storage ──→ bucket meta-ads-covers
+              ├─→ Supabase Storage ──→ bucket meta-ads-covers (PRIVADO)
+              │                         acesso via signed URL gerada pelo backend
               └─→ Supabase DB (REST) ─→ wpp.meta_ads_creatives
-                                        wpp.meta_ads_creative_assets
-                                        wpp.meta_ads_ad_assets
-                                        wpp.meta_ads_creative_metrics
+                                        wpp.meta_ads_creative_assets (dedup por SHA-256)
+                                        wpp.meta_ads_ad_assets (asset_id UUID real)
+                                        wpp.meta_ads_creative_metrics (períodos NOT NULL)
+                                        wpp.meta_ads_collector_runs (registro de execuções)
 ```
 
 ---
@@ -58,42 +60,71 @@ Configurável via `--discovery-days N` (padrão: 90 dias).
 
 > ⚠️ Múltiplos textos sozinhos ≠ FLEXIBLE. `video_id + image_url` = VIDEO (imagem é thumbnail).
 
-### 2.3 Recuperação de Imagens (Cascata)
+### 2.3 Recuperação de Imagens (Cascata — Fase 3.1)
 
-`ImageRecoveryPipeline.recover()` tenta 3 estratégias:
-
-```
-1. image_url         → GET direto
-2. thumbnail_url     → HD via ?thumbnail_width=1080&thumbnail_height=1080
-3. adimages por hash → GET /act_xxx/adimages?hashes=["<meta_hash>"]
-```
-
-Cada tentativa valida com **Pillow** (`img.load()` completo). URLs assinadas são sanitizadas
-(query params removidos) antes de salvar.
-
-### 2.4 Upload ao Storage
-
-`StorageClient.upload()` deduplicação por `meta_hash`:
+`ImageRecoveryPipeline.recover()` tenta 3 estratégias e seleciona o melhor candidato:
 
 ```
-Path: {ad_account_id_sem_act}/{meta_hash}.{ext}
-Ex:   123456789/abc123def456.jpg
+A. creative.image_url            → GET direto (download seguro)
+B. Graph API thumbnail HD:
+     GET /v25.0/{creative_id}
+       ?fields=thumbnail_url&thumbnail_width=1080&thumbnail_height=1080
+   → baixa a CDN URL retornada SEM modificá-la
+   (os params HD são do request à API, não adicionados à CDN URL)
+C. adimages com TODOS os hashes:
+     GET /act_xxx/adimages
+       ?hashes=["hash1","hash2","hash3",...]
+       &fields=hash,url,width,height,original_width,original_height
+   hashes extraídos de: image_hash, link_data.image_hash,
+   asset_feed_spec.images[].hash, child_attachments[].image_hash
 ```
 
-Verificação de existência antes do upload: se `file_exists()` retornar True, não repete o upload.
+**Seleção do melhor candidato:** coleta todos os candidatos válidos e escolhe o de maior
+pixel_area. Descarta 64×64 quando existe alternativa com dimensão > 64.
 
-### 2.5 Persistência (Supabase REST)
+**Segurança (SSRF):** DNS pre-validation, bloqueio de IPs privados/loopback/multicast,
+bytes limitados DURANTE streaming (não após), `allow_redirects=False`, bloqueia redirects com token.
 
-`SupabaseWriter` usa `POST /rest/v1/{table}` com header:
+**Pillow:** `img.verify()` → `img.load()`. SHA-256 calculado mesmo sem `meta_hash`.
+
+### 2.4 Upload ao Storage (Fase 3.1)
+
+`StorageClient.upload()` — bucket PRIVADO, deduplicação por SHA-256:
+
 ```
+Path: {ad_account_num}/{sha256_do_conteudo}.{ext}
+Ex:   123456789/e3b0c44298fc1c149afb.jpg
+```
+
+- `storage_public_url` = NULL; acesso via `generate_signed_url()` (expiresIn configurável)
+- Verificação de existência antes do upload por SHA-256
+- Nunca expõe `service_role_key` ao frontend
+
+### 2.5 Persistência (Supabase REST — Fase 3.1)
+
+`SupabaseWriter` usa `POST /rest/v1/{table}` com headers:
+```
+Content-Profile: wpp          ← schema (escrita)
+Accept-Profile:  wpp          ← schema (leitura/retorno)
 Prefer: resolution=merge-duplicates,return=minimal
 ```
 
-Chaves de upsert por tabela:
-- `meta_ads_creatives`: `(ad_account_id, ad_id)`
-- `meta_ads_creative_assets`: `(ad_account_id, meta_hash)`
-- `meta_ads_ad_assets`: `(ad_id, asset_id, role)`
-- `meta_ads_creative_metrics`: `(ad_account_id, ad_id, period_since, period_until)`
+**CORREÇÃO Fase 3.1:** Schema via `Content-Profile`/`Accept-Profile`, não `?schema=wpp` query param.
+
+Chaves de upsert por tabela (on_conflict explícito):
+- `meta_ads_creatives`:        `(ad_account_id, ad_id)`
+- `meta_ads_creative_assets`:  `(ad_account_id, content_hash_sha256)` ← SHA-256, não meta_hash
+- `meta_ads_ad_assets`:        `(ad_id, asset_id, role)`
+- `meta_ads_creative_metrics`: `(ad_account_id, ad_id, period_since, period_until)` ← períodos NOT NULL
+- `meta_ads_collector_runs`:   `(run_id)`
+
+**asset_id flow (Fase 3.1):**
+```
+1. upsert_asset(row, return_representation=True) → retorna {"id": "uuid-real", ...}
+2. asset_uuid = persisted["id"]
+3. upsert_ad_asset_link({"asset_id": asset_uuid, ...})
+```
+Não insere o link antes de ter o UUID real do asset.
 
 ---
 
@@ -127,9 +158,9 @@ wpp.meta_ads_creative_metrics 1 linha por (ad_account_id, ad_id, period)
 O mesmo arquivo de imagem pode ser reutilizado por múltiplos anúncios.
 A deduplicação opera em dois níveis:
 
-- **Nível Meta:** `meta_hash` (image_hash reportado pela API) — chave primária de dedup
-- **Nível Conteúdo:** `content_hash_sha256` (SHA-256 dos bytes baixados) — detecta
-  imagens idênticas com hashes Meta diferentes
+- **Nível Conteúdo:** `content_hash_sha256` (SHA-256 dos bytes baixados) — chave primária de dedup (Fase 3.1). Funciona mesmo sem `meta_hash`.
+- **Nível Meta (opcional):** `meta_hash` (image_hash reportado pela API) — pode ser NULL; detecta
+  reutilização quando Meta reporta o mesmo hash para criativos diferentes
 
 ### 3.3 Separação de Responsabilidades
 

@@ -1,6 +1,6 @@
 # Estratégia de Backfill – CS Dash | Fase 3
 
-**Versão:** 1.0 | **Data:** 2026-11-30 | **Status:** Aguardando revisão técnica
+**Versão:** 1.1 (Fase 3.1) | **Data:** 2026-11-30 | **Status:** Aguardando revisão técnica
 
 ---
 
@@ -65,20 +65,86 @@ python3 collect_meta_creatives.py \
 
 **Monitoramento:**
 - Checar `_MAX_REQUESTS=300` não atingido prematuramente
-- Se atingir limite, aguardar reset e reexecutar (upsert é idempotente)
+- Se atingir limite, aguardar reset e reexecutar com `--resume <ultimo_ad_id>`
 
 ---
 
-### Fase D — Backfill profundo (opcional, 180 dias)
+### Fase D — Backfill por período específico
 
 ```bash
 python3 collect_meta_creatives.py \
   --discovery-days 180 \
+  --since 2026-01-01 \
+  --until 2026-06-30 \
   --log-level INFO
 ```
 
-Executar somente após Fase C validada. Captura histórico mais antigo.
-Upsert idempotente: anúncios já processados são atualizados, não duplicados.
+Executar somente após Fase C validada. `--since`/`--until` filtram por `updated_time` do anúncio.
+
+---
+
+### Fase E — Backfill de IDs do meta_ads_insights
+
+Prioriza anúncios do `wpp.meta_ads_insights` ainda sem criativo coletado:
+
+```bash
+python3 collect_meta_creatives.py \
+  --backfill \
+  --discovery-days 90 \
+  --log-level INFO
+```
+
+---
+
+## Checkpoint e Retomada (Fase 3.1)
+
+O coletor suporta retomada a partir de um `ad_id` específico:
+
+```bash
+# Falhou após ad_id=123456789012345 — retomar do próximo
+python3 collect_meta_creatives.py \
+  --discovery-days 90 \
+  --resume 123456789012345 \
+  --log-level INFO
+```
+
+**Como registrar checkpoint:** ao perceber falha parcial, copiar o `ad_id` do último log
+`"Iniciando coleta"` ou `"Erro processando ad_id="` e passar via `--resume`.
+
+---
+
+## Integração Docker (n8n — Fase 3.1)
+
+**Problema:** n8n roda em container Docker. `Execute Command` acessa o filesystem
+do container, não da VPS host. O path `/home/ubuntu/scripts/...` não existe no container.
+
+**Solução recomendada:** expor o coletor via endpoint HTTP local na VPS:
+
+```bash
+# /etc/systemd/system/meta-creatives-collector.service
+[Unit]
+Description=Meta Ads Creatives Collector HTTP Service
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/scripts/meta-creatives-audit
+Environment=META_ACCESS_TOKEN=...
+Environment=META_AD_ACCOUNT_ID=...
+Environment=SUPABASE_URL=...
+Environment=SUPABASE_SERVICE_ROLE_KEY=...
+ExecStart=/usr/bin/python3 collector_http_service.py --port 8765
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+O n8n (container) chama `http://host.docker.internal:8765/collect` via HTTP Request node.
+`COLLECTOR_INTERNAL_TOKEN` protege o endpoint (configurado como variável de ambiente no n8n).
+
+**Alternativa simples:** usar SSH node no n8n com credencial SSH configurada.
 
 ---
 
