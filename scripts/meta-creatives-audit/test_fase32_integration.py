@@ -12,6 +12,7 @@ import requests
 from PIL import Image
 import collect_meta_creatives as collector
 import safe_media
+from audit_meta_creatives import categorize_metrics
 from audit_meta_creatives import MetaAPIClient
 
 SINCE, UNTIL = "2026-06-17", "2026-11-26"
@@ -114,6 +115,21 @@ class TestFullMain(unittest.TestCase):
              patch.object(collector,"MetaAPIClient",side_effect=AssertionError("não iniciar API")):
             with self.assertRaises(SystemExit):
                 collector.main()
+
+    def test_outbound_ctr_real_meta_array(self):
+        for value, expected in [
+            ([{"action_type":"outbound_click","value":"0.020873"}], "0.020873"),
+            ([{"action_type":"outbound_click","value":"0"}], "0"),
+            ([], None),
+            ("1.196474", "1.196474"),
+        ]:
+            with self.subTest(value=value):
+                actual = categorize_metrics({"direct":{"outbound_clicks_ctr":value}})
+                self.assertEqual(actual["outbound_clicks_ctr"]["value"], expected)
+        row = collector._build_metrics_row(ACCOUNT,"101",{
+            "_raw_groups":{"direct":{"outbound_clicks_ctr":[{"action_type":"outbound_click","value":"0.020873"}]}}
+        },collector.__version__)
+        self.assertAlmostEqual(row["outbound_clicks_ctr"],0.020873)
 
     def test_metrics_payload_real_contract(self):
         insights={"_raw_groups":{"direct":{"date_start":SINCE,"date_stop":UNTIL,
