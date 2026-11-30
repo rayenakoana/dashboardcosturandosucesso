@@ -317,6 +317,7 @@ class MetaAPIClient:
         self.request_count       = 0
 
         self._session = requests.Session()
+        self._session.trust_env = False
         self._session.headers.update({
             "Authorization": f"Bearer {token}",
             "Accept":        "application/json",
@@ -328,7 +329,7 @@ class MetaAPIClient:
             raise RuntimeError(
                 f"Limite de tempo de execução atingido ({_MAX_EXEC_SECONDS}s)"
             )
-        if self.request_count > _MAX_REQUESTS:
+        if self.request_count >= _MAX_REQUESTS:
             raise RuntimeError(
                 f"Limite de requisições atingido ({_MAX_REQUESTS})"
             )
@@ -340,6 +341,7 @@ class MetaAPIClient:
         safe_url = _safe_url(url)
 
         for attempt in range(1, _MAX_RETRIES + 2):
+            self._check_timeout()
             try:
                 self._log.info("GET %s (tentativa %d)", safe_url, attempt)
                 self.request_count += 1
@@ -349,15 +351,9 @@ class MetaAPIClient:
                     allow_redirects=False,
                 )
 
-                if resp.status_code in (301, 302, 307, 308):
-                    loc = resp.headers.get("Location", "")
-                    loc_domain = _extract_domain(loc)
-                    base_domain = _extract_domain(self._base)
-                    if loc_domain and loc_domain != base_domain:
-                        raise requests.exceptions.RequestException(
-                            f"Redirect para domínio externo bloqueado: {loc_domain}"
-                        )
-                    resp = self._session.get(loc, timeout=timeout, allow_redirects=False)
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    resp.close()
+                    raise RuntimeError("Redirecionamento Graph API bloqueado")
 
                 resp.raise_for_status()
 
@@ -389,7 +385,7 @@ class MetaAPIClient:
                     "HTTP %s | code=%s type=%s | %s | %s",
                     exc.response.status_code,
                     sanitized_err["code"], sanitized_err["type"],
-                    sanitized_err["message"], safe_url,
+                    "mensagem omitida por segurança", safe_url,
                 )
                 raise
 
@@ -450,30 +446,44 @@ class MetaAPIClient:
             return adcr_list[0], "adcreatives"
         return {}, "none"
 
-    def _fetch_historical_ad_ids_via_insights(self, limit: int = 50) -> List[str]:
+    def _fetch_historical_ad_ids_via_insights(self, limit: int = 50,
+                                                date_params: Optional[dict] = None) -> List[str]:
         """
         Busca anúncios com entrega histórica via endpoint de insights da conta.
         Mais confiável que filtro por effective_status (HTTP 400 no v25.0).
         """
-        self._log.info("Buscando anúncios históricos via insights (últimos 90d)...")
-        try:
-            time.sleep(_RATE_PAUSE)
-            data = self._get(
-                f"{self.account_id}/insights",
-                {
-                    "fields":      "ad_id,ad_name,impressions,spend",
-                    "level":       "ad",
-                    "date_preset": "last_90d",
-                    "limit":       limit,
-                },
-            )
-            items = data.get("data", [])
-            ad_ids = [item["ad_id"] for item in items if "ad_id" in item]
-            self._log.info("  Insights: %d anúncios com entrega nos últimos 90d", len(ad_ids))
-            return ad_ids
-        except Exception as exc:
-            self._log.warning("Falha ao buscar histórico via insights: %s", type(exc).__name__)
-            return []
+        date_params = date_params or {"date_preset": "last_90d"}
+        self._log.info("Buscando anúncios históricos via insights")
+        ids = []
+        after = None
+        for _ in range(_MAX_PAGES):
+            try:
+                self._check_timeout()
+                time.sleep(_RATE_PAUSE)
+                params = {"fields": "ad_id,ad_name,impressions,spend",
+                          "level": "ad", "limit": min(limit, 100), **date_params}
+                if after:
+                    params["after"] = after
+                data = self._get(f"{self.account_id}/insights", params)
+                for item in data.get("data", []):
+                    aid = item.get("ad_id")
+                    try:
+                        delivered = float(item.get("impressions", 0)) > 0 or float(item.get("spend", 0)) > 0
+                    except (TypeError, ValueError):
+                        delivered = False
+                    if aid and delivered and aid not in ids:
+                        ids.append(aid)
+                    if len(ids) >= limit:
+                        return ids
+                paging = data.get("paging", {})
+                next_after = (paging.get("cursors") or {}).get("after")
+                if not paging.get("next") or not next_after or next_after == after:
+                    break
+                after = next_after
+            except Exception as exc:
+                self._log.warning("Falha ao buscar histórico via insights: %s", type(exc).__name__)
+                break
+        return ids
 
     def _fetch_ad_by_id(self, ad_id: str) -> Optional[dict]:
         """Busca um anúncio individualmente com todos os campos de criativo."""
@@ -493,7 +503,8 @@ class MetaAPIClient:
             self._log.warning("Falha ao buscar ad_id=%s: %s", ad_id, type(exc).__name__)
             return None
 
-    def fetch_ad_pool(self, limit: int = _MAX_ADS_POOL) -> dict:
+    def fetch_ad_pool(self, limit: int = _MAX_ADS_POOL,
+                      date_params: Optional[dict] = None) -> dict:
         """
         Estratégia v2.2:
         1. Ativos: effective_status=["ACTIVE"] (funciona).
@@ -514,7 +525,7 @@ class MetaAPIClient:
                 break
             items = data.get("data", [])
             for item in items:
-                item["_has_historical_delivery"] = True  # ativo = entregando
+                item["_has_historical_delivery"] = None  # status ativo não comprova entrega
                 item["_delivery_note"]           = "ativo"
             buckets["active"].extend(items)
             self._log.info("  Pág %d (active): +%d (total=%d)",
@@ -528,7 +539,7 @@ class MetaAPIClient:
         active_ids = {ad["id"] for ad in buckets["active"]}
 
         # ── 2. Históricos via insights ─────────────────────────────────────────
-        historical_ids = self._fetch_historical_ad_ids_via_insights(limit=limit // 2)
+        historical_ids = self._fetch_historical_ad_ids_via_insights(limit=limit // 2, date_params=date_params)
         for ad_id in historical_ids:
             if ad_id in active_ids:
                 continue
@@ -552,7 +563,7 @@ class MetaAPIClient:
                     paused_data = self._fetch_ads_page(single_status)
                     for item in paused_data.get("data", []):
                         if item["id"] not in active_ids:
-                            item["_has_historical_delivery"] = False
+                            item["_has_historical_delivery"] = None
                             item["_delivery_note"]           = "pausado_entrega_nao_confirmada"
                             buckets["historical"].append(item)
                             active_ids.add(item["id"])
@@ -620,6 +631,9 @@ class MetaAPIClient:
                 raw = self._fetch_insights_fields(ad_id, field, date_params)
                 if raw and field in raw:
                     values[field] = raw[field]
+                for key in ("date_start", "date_stop"):
+                    if raw and raw.get(key):
+                        values[key] = raw[key]
             except _InsightsFieldError as exc:
                 errors[field] = _classify_api_error(exc.err_info)
             except Exception:
@@ -638,7 +652,7 @@ class MetaAPIClient:
                 )
                 items = bd_data.get("data", [])
                 return {
-                    "status":  "available_with_value" if items else "available_zero",
+                    "status":  "available_with_value" if items else "no_data",
                     "records": len(items),
                     "fields":  fields,
                     "data":    items[:50],  # limitar a 50 linhas por breakdown
@@ -667,8 +681,8 @@ class MetaAPIClient:
             "_raw_groups":  {},
             "_period":      date_params,
             "_attribution": {
-                "meta_default_window": "7d_click_1d_view",
-                "note": "Janela padrão Meta. Verificar attribution_setting da conta para janelas customizadas.",
+                "status": "unknown",
+                "note": "Configuração de atribuição não confirmada; não presumir janela.",
             },
         }
 
