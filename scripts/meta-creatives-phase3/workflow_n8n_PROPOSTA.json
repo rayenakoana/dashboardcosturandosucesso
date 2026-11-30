@@ -1,0 +1,155 @@
+{
+  "name": "CS Dash | Meta Ads Creatives - AUTOMATICO",
+  "active": false,
+  "nodes": [
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea101",
+      "name": "Manual - backfill",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -540,
+        -120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea102",
+      "name": "Schedule - incremental",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -540,
+        140
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea103",
+      "name": "Janela manual",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "// Para backfill, editar explicitamente since/until. Uma janela por vez.\n// Para series diarias, usar since == until; nao somar alcance de janelas.\nconst day=$now.setZone('America/Sao_Paulo').minus({days:1}).toISODate();\nreturn [{json:{since:day,until:day,limit:3,refresh:false}}];"
+      }
+    },
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea104",
+      "name": "Janelas incrementais",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -300,
+        140
+      ],
+      "parameters": {
+        "jsCode": "const base = $now.setZone('America/Sao_Paulo'); return [1,2].map(days => { const day=base.minus({days}).toISODate(); return {json:{since:day,until:day,limit:3,refresh:true}}; });"
+      }
+    },
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea105",
+      "name": "Worker privado - lote controlado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://meta-creatives-worker:8080/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 260000
+        }
+      }
+    },
+    {
+      "id": "8e8bca5c-d745-44ef-a3ab-c4d8ff0ea106",
+      "name": "LEIA ANTES DE EXECUTAR",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -410
+      ],
+      "parameters": {
+        "content": "## PROPOSTA INATIVA\nNão ativar nem executar manualmente antes de aprovar SQL, worker privado e credencial Header Auth. Host interno é um nome proposto, não um serviço existente. Nenhum segredo no JSON. Não publicar porta 8080.",
+        "width": 680,
+        "height": 210
+      }
+    }
+  ],
+  "connections": {
+    "Manual - backfill": {
+      "main": [
+        [
+          {
+            "node": "Janela manual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - incremental": {
+      "main": [
+        [
+          {
+            "node": "Janelas incrementais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Janela manual": {
+      "main": [
+        [
+          {
+            "node": "Worker privado - lote controlado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Janelas incrementais": {
+      "main": [
+        [
+          {
+            "node": "Worker privado - lote controlado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": []
+}
