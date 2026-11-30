@@ -1,0 +1,251 @@
+{
+  "name": "CS Dash – Meta Ads Creatives Collector",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-trigger",
+      "name": "Cron – Diário 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "command": "cd /home/ubuntu/scripts/meta-creatives-audit && python3 collect_meta_creatives.py --discovery-days 90 --log-level INFO 2>&1"
+      },
+      "id": "execute-collector",
+      "name": "Executar Coletor v3",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "exit-code-check",
+              "leftValue": "={{ $json.exitCode }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "check-exit-code",
+      "name": "Sucesso?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status-ok",
+              "name": "status",
+              "value": "ok",
+              "type": "string"
+            },
+            {
+              "id": "ran-at",
+              "name": "ran_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "output-preview",
+              "name": "output",
+              "value": "={{ $('Executar Coletor v3').item.json.stdout.slice(0, 500) }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "set-ok",
+      "name": "Set – status ok",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "status-error",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "ran-at-err",
+              "name": "ran_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "error-output",
+              "name": "output",
+              "value": "={{ $('Executar Coletor v3').item.json.stderr.slice(0, 1000) }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "set-error",
+      "name": "Set – status error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [900, 420]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "wpp",
+          "mode": "name"
+        },
+        "table": {
+          "__rl": true,
+          "value": "meta_ads_collector_runs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "ran_at": "={{ $json.ran_at }}",
+            "output_preview": "={{ $json.output }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "supabase-log-ok",
+      "name": "Supabase – Log execução OK",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1120, 200],
+      "notes": "Requer tabela wpp.meta_ads_collector_runs (opcional, criar se necessário)"
+    },
+    {
+      "parameters": {
+        "fromEmail": "alertas@costurandosucesso.com",
+        "toEmail": "marketing@costurandosucesso.com",
+        "subject": "[CS Dash] Erro no coletor de criativos Meta Ads",
+        "emailType": "text",
+        "message": "O coletor meta_creatives falhou em {{ $json.ran_at }}.\n\nSaída de erro:\n{{ $json.output }}\n\nVerifique os logs na VPS."
+      },
+      "id": "send-alert-email",
+      "name": "Email – Alerta de erro",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1120, 420],
+      "notes": "Configurar credencial de email no n8n antes de ativar"
+    }
+  ],
+  "connections": {
+    "Cron – Diário 03:00": {
+      "main": [
+        [
+          {
+            "node": "Executar Coletor v3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar Coletor v3": {
+      "main": [
+        [
+          {
+            "node": "Sucesso?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sucesso?": {
+      "main": [
+        [
+          {
+            "node": "Set – status ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set – status error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – status ok": {
+      "main": [
+        [
+          {
+            "node": "Supabase – Log execução OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set – status error": {
+      "main": [
+        [
+          {
+            "node": "Email – Alerta de erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "createdAt": "2026-11-30T00:00:00.000Z",
+      "updatedAt": "2026-11-30T00:00:00.000Z",
+      "id": "meta-ads-creatives",
+      "name": "meta-ads-creatives"
+    }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2026-11-30T00:00:00.000Z",
+  "versionId": "fase3-v1",
+  "active": false
+}
