@@ -1342,6 +1342,28 @@ def categorize_metrics(raw_groups: dict) -> dict:
             return _cat(total)
         return _cat(oc)
 
+    def _outbound_ctr() -> dict:
+        if direct is None:
+            return {"status": "not_tested", "value": None}
+        err = direct_errs.get("outbound_clicks_ctr")
+        if err:
+            return {"status": err, "value": None}
+        value = direct.get("outbound_clicks_ctr")
+        if isinstance(value, list):
+            matches = [x.get("value") for x in value if isinstance(x, dict)
+                       and x.get("action_type") == "outbound_click"]
+            if len(matches) > 1:
+                return {"status": "available_unknown", "value": None}
+            value = matches[0] if matches else None
+        if value is not None:
+            try:
+                import math
+                if not math.isfinite(float(value)):
+                    raise ValueError()
+            except (TypeError, ValueError):
+                return {"status": "available_unknown", "value": None}
+        return _cat(value)
+
     def _bd(key: str) -> dict:
         bd = raw_groups.get(f"breakdown_{key}", {})
         return {
@@ -1363,7 +1385,7 @@ def categorize_metrics(raw_groups: dict) -> dict:
         "inline_link_clicks":        _d("inline_link_clicks"),
         "inline_link_click_ctr":     _d("inline_link_click_ctr"),
         "outbound_clicks":           _outbound(),
-        "outbound_clicks_ctr":       _d("outbound_clicks_ctr"),
+        "outbound_clicks_ctr":       _outbound_ctr(),
         "ctr":                       _d("ctr"),
         "cost_per_inline_link_click": _d("cost_per_inline_link_click"),
         # ── Rankings ──────────────────────────────────────────────────────────
