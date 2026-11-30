@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """
-test_audit_static.py – v2.1.0-poc
-Testes estáticos (sem credenciais reais) – POC Meta Ads Creatives v2.1
+test_audit_static.py – v2.2.0-poc
+Testes estáticos (sem credenciais reais) – POC Meta Ads Creatives v2.2
 """
 
 import io
 import os
+import socket
+import struct
 import sys
 import unittest
+import zlib
 from unittest.mock import MagicMock, patch
 
 # Configurar variáveis de ambiente fictícias para evitar sys.exit no import
@@ -50,35 +53,44 @@ def _make_ad(ad_id="120249739183300250", status="PAUSED",
 def _make_insight_groups(impressions="10000", reach=None,
                           leads=None, video_p50=None, inline_ctr="1.5",
                           video_play=None, video_3s=None):
+    """
+    v2.2: video_3s adicionado a actions[action_type=video_view].
+    video_3s_dict / video_3s_errors removidos (campo rejeitado pela API).
+    Breakdowns incluem 'data' (lista).
+    """
     direct = {"impressions": impressions}
     if inline_ctr is not None:
         direct["inline_link_click_ctr"] = inline_ctr
     if reach is not None:
         direct["reach"] = reach
 
-    actions_dict = {}
+    actions_list = []
     if leads is not None:
-        actions_dict["actions"] = [{"action_type": "lead", "value": leads}]
-    if video_p50 is not None:
-        actions_dict["video_p50_watched_actions"] = [{"action_type": "video_view", "value": video_p50}]
-    if video_play is not None:
-        actions_dict["video_play_actions"] = [{"action_type": "video_view", "value": video_play}]
-
-    video_3s_dict = {}
+        actions_list.append({"action_type": "lead", "value": leads})
     if video_3s is not None:
-        video_3s_dict["video_view_3s_actions"] = [{"action_type": "video_view", "value": video_3s}]
+        # v2.2: views de 3s = actions[action_type=video_view]
+        actions_list.append({"action_type": "video_view", "value": video_3s})
+
+    actions_dict = {}
+    if actions_list:
+        actions_dict["actions"] = actions_list
+    if video_p50 is not None:
+        actions_dict["video_p50_watched_actions"] = [{"action_type": "video_view",
+                                                       "value": video_p50}]
+    if video_play is not None:
+        actions_dict["video_play_actions"] = [{"action_type": "video_view",
+                                                "value": video_play}]
 
     return {
         "direct":               direct,
         "direct_errors":        {},
         "actions":              actions_dict or None,
         "actions_errors":       {},
-        "video_3s":             video_3s_dict or None,
-        "video_3s_errors":      {},
-        "breakdown_age_gender": {"status": "available_with_value", "records": 4},
-        "breakdown_device":     {"status": "available_with_value", "records": 2},
-        "breakdown_placement":  {"status": "available_with_value", "records": 3},
-        "breakdown_placement_pos": {"status": "available_with_value", "records": 5},
+        # v2.2: sem video_3s / video_3s_errors (campo removido)
+        "breakdown_age_gender": {"status": "available_with_value", "records": 4, "data": []},
+        "breakdown_device":     {"status": "available_with_value", "records": 2, "data": []},
+        "breakdown_placement":  {"status": "available_with_value", "records": 3, "data": []},
+        "breakdown_placement_pos": {"status": "available_with_value", "records": 5, "data": []},
     }
 
 
@@ -237,7 +249,8 @@ class TestMediaHostValidation(unittest.TestCase):
     def test_unauthorized_amazonaws(self):
         self.assertFalse(aud._is_authorized_media_host("s3.amazonaws.com"))
 
-    def test_check_media_url_ok(self):
+    @patch("audit_meta_creatives._is_private_host", return_value=False)
+    def test_check_media_url_ok(self, _mock):
         self.assertIsNone(aud._check_media_url("https://scontent.fbcdn.net/img.jpg"))
 
     def test_check_media_url_http_blocked(self):
@@ -282,6 +295,13 @@ class TestIsPrivateHost(unittest.TestCase):
     def test_literal_private(self):
         self.assertTrue(aud._is_private_host("10.0.0.1"))
 
+    @patch("audit_meta_creatives.socket.getaddrinfo",
+           side_effect=socket.gaierror("Name or service not known"))
+    def test_dns_failure_returns_true_fail_safe(self, _mock):
+        """v2.2: falha DNS → fail safe → retorna True (bloqueia)."""
+        result = aud._is_private_host("nxdomain-host-that-does-not-exist.example")
+        self.assertTrue(result, "DNS failure should return True (fail safe)")
+
 
 # ── 7. Classificação de formato de criativo ───────────────────────────────────
 
@@ -299,13 +319,16 @@ class TestClassifyCreative(unittest.TestCase):
     def test_image_by_image_hash(self):
         self.assertEqual(self._fmt(image_hash="abc123"), "IMAGE")
 
+    # ── CORREÇÕES v2.2 ────────────────────────────────────────────────────────
+    # video_id + image_url → VIDEO (image pode ser thumbnail; não MIXED sem asset_feed_spec)
     def test_mixed_video_and_image(self):
         fmt = self._fmt(video_id="vid_001", image_url="https://fbcdn.net/img.jpg")
-        self.assertEqual(fmt, "MIXED")
+        self.assertEqual(fmt, "VIDEO")  # v2.2: era MIXED, agora VIDEO
 
+    # video_id + image_hash → VIDEO (image_hash pode ser thumbnail)
     def test_mixed_video_and_hash(self):
         fmt = self._fmt(video_id="vid_001", image_hash="abc123")
-        self.assertEqual(fmt, "MIXED")
+        self.assertEqual(fmt, "VIDEO")  # v2.2: era MIXED, agora VIDEO
 
     def test_carousel_by_child_attachments(self):
         cr = _make_creative()
@@ -314,13 +337,14 @@ class TestClassifyCreative(unittest.TestCase):
         }
         self.assertEqual(aud.classify_creative(cr)[0], "CAROUSEL")
 
+    # images=[2]+bodies=[1] sem ad_formats multi-tipo → IMAGE (não FLEXIBLE)
     def test_flexible_by_asset_feed_spec(self):
         cr = _make_creative()
         cr["asset_feed_spec"] = {
             "images": [{"hash": "a"}, {"hash": "b"}],
             "bodies": [{"text": "copy1"}]
         }
-        self.assertEqual(aud.classify_creative(cr)[0], "FLEXIBLE")
+        self.assertEqual(aud.classify_creative(cr)[0], "IMAGE")  # v2.2: era FLEXIBLE
 
     def test_photo_object_type(self):
         self.assertEqual(self._fmt(object_type="PHOTO"), "IMAGE")
@@ -346,6 +370,64 @@ class TestClassifyCreative(unittest.TestCase):
     def test_evidence_non_empty(self):
         _, evidences = aud.classify_creative(_make_creative(video_id="vid_001"))
         self.assertTrue(len(evidences) > 0)
+
+    # ── NOVOS testes v2.2 ─────────────────────────────────────────────────────
+
+    def test_mixed_via_asset_feed_spec_videos_and_images(self):
+        """MIXED somente via asset_feed_spec.videos[] + asset_feed_spec.images[]."""
+        cr = _make_creative()
+        cr["asset_feed_spec"] = {
+            "videos": [{"video_id": "vid_001"}],
+            "images": [{"hash": "hash_001"}],
+        }
+        self.assertEqual(aud.classify_creative(cr)[0], "MIXED")
+
+    def test_flexible_via_ad_formats_multiple_types(self):
+        """FLEXIBLE somente por ad_formats com múltiplos tipos distintos."""
+        cr = _make_creative()
+        cr["asset_feed_spec"] = {
+            "ad_formats": ["SINGLE_IMAGE", "SINGLE_VIDEO"],
+        }
+        self.assertEqual(aud.classify_creative(cr)[0], "FLEXIBLE")
+
+    def test_video_with_cover_image_not_mixed(self):
+        """video_id + image_url sem asset_feed_spec → VIDEO (imagem = thumbnail)."""
+        cr = _make_creative(
+            video_id="vid_001",
+            image_url="https://scontent.fbcdn.net/thumb.jpg",
+        )
+        fmt, evidences = aud.classify_creative(cr)
+        self.assertEqual(fmt, "VIDEO")
+        self.assertTrue(any("thumbnail" in e for e in evidences),
+                        f"Evidence should mention thumbnail: {evidences}")
+
+    def test_multiple_texts_not_flexible(self):
+        """bodies=3, images=0 sozinhos não comprovam FLEXIBLE."""
+        cr = _make_creative()
+        cr["asset_feed_spec"] = {
+            "bodies": [{"text": "copy1"}, {"text": "copy2"}, {"text": "copy3"}],
+        }
+        fmt = aud.classify_creative(cr)[0]
+        self.assertNotEqual(fmt, "FLEXIBLE",
+                            "Multiple text bodies alone should not classify as FLEXIBLE")
+
+    def test_single_ad_format_not_flexible(self):
+        """ad_formats com apenas 1 tipo → não FLEXIBLE."""
+        cr = _make_creative()
+        cr["asset_feed_spec"] = {
+            "images": [{"hash": "a"}],
+            "ad_formats": ["SINGLE_IMAGE"],
+        }
+        fmt = aud.classify_creative(cr)[0]
+        self.assertNotEqual(fmt, "FLEXIBLE")
+
+    def test_asset_feed_spec_videos_only_is_video(self):
+        """asset_feed_spec.videos sem images → VIDEO."""
+        cr = _make_creative()
+        cr["asset_feed_spec"] = {
+            "videos": [{"video_id": "vid_001"}],
+        }
+        self.assertEqual(aud.classify_creative(cr)[0], "VIDEO")
 
 
 # ── 8. Categorização de métricas ─────────────────────────────────────────────
@@ -373,7 +455,6 @@ class TestCategorizeMetrics(unittest.TestCase):
         m = aud.categorize_metrics({
             "direct": {"impressions": "0"},
             "direct_errors": {}, "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["impressions"]["status"], "available_zero")
         self.assertEqual(m["impressions"]["value"], "0")
@@ -382,7 +463,6 @@ class TestCategorizeMetrics(unittest.TestCase):
         m = aud.categorize_metrics({
             "direct": {"impressions": "100"},
             "direct_errors": {}, "actions": {}, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["leads"]["status"], "no_data")
 
@@ -395,7 +475,6 @@ class TestCategorizeMetrics(unittest.TestCase):
         m = aud.categorize_metrics({
             "direct": None,
             "direct_errors": {}, "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["impressions"]["status"], "not_tested")
 
@@ -410,15 +489,16 @@ class TestCategorizeMetrics(unittest.TestCase):
         self.assertEqual(m["video_play_actions"]["value"], "500")
 
     def test_video_3s_available(self):
+        """v2.2: video_view_3s extraído de actions[action_type=video_view]."""
         m = self._m(video_3s="200")
         self.assertEqual(m["video_view_3s"]["status"], "available_with_value")
         self.assertEqual(m["video_view_3s"]["value"], "200")
 
     def test_video_3s_not_tested(self):
+        """v2.2: actions=None → video_view_3s not_tested."""
         m = aud.categorize_metrics({
             "direct": {}, "direct_errors": {},
             "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["video_view_3s"]["status"], "not_tested")
 
@@ -427,7 +507,6 @@ class TestCategorizeMetrics(unittest.TestCase):
             "direct": {},
             "direct_errors": {"quality_ranking": "incompatible"},
             "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["quality_ranking"]["status"], "incompatible")
 
@@ -445,7 +524,6 @@ class TestCategorizeMetrics(unittest.TestCase):
         m = aud.categorize_metrics({
             "direct": {}, "direct_errors": {},
             "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["breakdown_age_gender"]["status"], "not_tested")
 
@@ -454,7 +532,6 @@ class TestCategorizeMetrics(unittest.TestCase):
             "direct": {},
             "direct_errors": {"impressions": "permission_error"},
             "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["impressions"]["status"], "permission_error")
 
@@ -463,7 +540,6 @@ class TestCategorizeMetrics(unittest.TestCase):
             "direct": {},
             "direct_errors": {"reach": "temporary_error"},
             "actions": None, "actions_errors": {},
-            "video_3s": None, "video_3s_errors": {},
         })
         self.assertEqual(m["reach"]["status"], "temporary_error")
 
@@ -477,10 +553,62 @@ class TestCategorizeMetrics(unittest.TestCase):
         m = aud.categorize_metrics({
             "direct": {},
             "direct_errors": {}, "actions": {}, "actions_errors": {},
-            "video_3s": {}, "video_3s_errors": {},
         })
         self.assertEqual(m["impressions"]["status"], "no_data")
         self.assertEqual(m["leads"]["status"], "no_data")
+
+    # ── NOVOS testes v2.2 ─────────────────────────────────────────────────────
+
+    def test_ranking_unknown_not_available_with_value(self):
+        """v2.2: 'UNKNOWN' ranking → status 'available_unknown' (não 'available_with_value')."""
+        m = aud.categorize_metrics({
+            "direct": {"quality_ranking": "UNKNOWN",
+                       "engagement_rate_ranking": "UNKNOWN"},
+            "direct_errors": {},
+            "actions": None, "actions_errors": {},
+        })
+        self.assertEqual(m["quality_ranking"]["status"], "available_unknown",
+                         "UNKNOWN string should produce available_unknown, not available_with_value")
+        self.assertEqual(m["engagement_rate_ranking"]["status"], "available_unknown")
+
+    def test_ranking_above_average_is_available_with_value(self):
+        """Rankings não-UNKNOWN → available_with_value."""
+        m = aud.categorize_metrics({
+            "direct": {"quality_ranking": "ABOVE_AVERAGE",
+                       "conversion_rate_ranking": "AVERAGE"},
+            "direct_errors": {},
+            "actions": None, "actions_errors": {},
+        })
+        self.assertEqual(m["quality_ranking"]["status"], "available_with_value")
+        self.assertEqual(m["conversion_rate_ranking"]["status"], "available_with_value")
+
+    def test_breakdown_data_field_present(self):
+        """v2.2: breakdowns incluem campo 'data' (pode ser lista ou None)."""
+        m = self._m()
+        bd = m["breakdown_age_gender"]
+        self.assertIn("data", bd, "Breakdown deve ter campo 'data'")
+
+    def test_clicks_and_cpc_available(self):
+        """v2.2: clicks e cpc adicionados ao grupo direto."""
+        m = aud.categorize_metrics({
+            "direct": {"clicks": "150", "cpc": "0.45"},
+            "direct_errors": {},
+            "actions": None, "actions_errors": {},
+        })
+        self.assertIn("clicks", m)
+        self.assertIn("cpc", m)
+        self.assertEqual(m["clicks"]["status"], "available_with_value")
+        self.assertEqual(m["cpc"]["status"], "available_with_value")
+
+    def test_outbound_clicks_ctr_available(self):
+        """v2.2: outbound_clicks_ctr adicionado ao grupo direto."""
+        m = aud.categorize_metrics({
+            "direct": {"outbound_clicks_ctr": "1.23"},
+            "direct_errors": {},
+            "actions": None, "actions_errors": {},
+        })
+        self.assertIn("outbound_clicks_ctr", m)
+        self.assertEqual(m["outbound_clicks_ctr"]["status"], "available_with_value")
 
 
 # ── 9. Validação de capas (mocked) ────────────────────────────────────────────
@@ -496,12 +624,23 @@ def _make_jpeg_bytes(w=300, h=300):
 
 
 def _make_png_bytes(w=300, h=300):
-    import struct, zlib
     sig = b"\x89PNG\r\n\x1a\n"
     ihdr_data = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
     crc = zlib.crc32(b"IHDR" + ihdr_data) & 0xFFFFFFFF
     ihdr = struct.pack(">I", 13) + b"IHDR" + ihdr_data + struct.pack(">I", crc)
     return sig + ihdr
+
+
+def _make_real_png_bytes(w=300, h=300):
+    """Gera PNG real válido para Pillow (com chunk IDAT)."""
+    try:
+        from PIL import Image
+        buf = io.BytesIO()
+        img = Image.new("RGB", (w, h), color=(128, 64, 32))
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except ImportError:
+        return _make_png_bytes(w, h)
 
 
 class TestThumbnailValidator(unittest.TestCase):
@@ -512,19 +651,21 @@ class TestThumbnailValidator(unittest.TestCase):
         logger.addHandler(logging.NullHandler())
         return aud.ThumbnailValidator(logger)
 
+    def _mock_200(self, data: bytes, content_type: str = "image/jpeg"):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.headers = {"Content-Type": content_type}
+
+        def _iter_content(chunk_size=None):
+            yield data
+
+        mock_resp.iter_content = _iter_content
+        return mock_resp
+
     def test_valid_jpeg_https_authorized_host(self):
         validator = self._make_validator()
         jpeg = _make_jpeg_bytes(400, 300)
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.url = "https://scontent.fbcdn.net/image.jpg"
-        mock_resp.headers = {"Content-Type": "image/jpeg"}
-
-        def _iter_content(chunk_size=None):
-            yield jpeg
-
-        mock_resp.iter_content = _iter_content
+        mock_resp = self._mock_200(jpeg)
 
         with patch.object(validator._session, "get", return_value=mock_resp), \
              patch("audit_meta_creatives._is_private_host", return_value=False), \
@@ -558,16 +699,7 @@ class TestThumbnailValidator(unittest.TestCase):
     def test_resolution_too_small(self):
         validator = self._make_validator()
         tiny_jpeg = _make_jpeg_bytes(50, 50)
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.url = "https://scontent.fbcdn.net/tiny.jpg"
-        mock_resp.headers = {"Content-Type": "image/jpeg"}
-
-        def _iter(chunk_size=None):
-            yield tiny_jpeg
-
-        mock_resp.iter_content = _iter
+        mock_resp = self._mock_200(tiny_jpeg)
 
         with patch.object(validator._session, "get", return_value=mock_resp), \
              patch("audit_meta_creatives._is_private_host", return_value=False), \
@@ -590,17 +722,10 @@ class TestThumbnailValidator(unittest.TestCase):
             return f
 
         jpeg = _make_jpeg_bytes(400, 300)
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.url = "https://scontent.fbcdn.net/img.jpg"
-        mock_resp.headers = {"Content-Type": "image/jpeg"}
+        mock_resp = self._mock_200(jpeg)
 
-        def _iter(chunk_size=None):
-            yield jpeg
-
-        mock_resp.iter_content = _iter
-
-        with patch("audit_meta_creatives.tempfile.NamedTemporaryFile", side_effect=mock_tempfile), \
+        with patch("audit_meta_creatives.tempfile.NamedTemporaryFile",
+                   side_effect=mock_tempfile), \
              patch.object(validator._session, "get", return_value=mock_resp), \
              patch("audit_meta_creatives._is_private_host", return_value=False), \
              patch.object(aud.ThumbnailValidator, "_get_dimensions_full",
@@ -613,16 +738,7 @@ class TestThumbnailValidator(unittest.TestCase):
     def test_validate_with_fallback_uses_image_url(self):
         validator = self._make_validator()
         jpeg = _make_jpeg_bytes(400, 300)
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.url = "https://scontent.fbcdn.net/img.jpg"
-        mock_resp.headers = {"Content-Type": "image/jpeg"}
-
-        def _iter(chunk_size=None):
-            yield jpeg
-
-        mock_resp.iter_content = _iter
+        mock_resp = self._mock_200(jpeg)
 
         creative = {
             "thumbnail_url": None,
@@ -647,22 +763,15 @@ class TestThumbnailValidator(unittest.TestCase):
     def test_report_contains_sanitized_url(self):
         validator = self._make_validator()
         jpeg = _make_jpeg_bytes(400, 300)
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.url = "https://scontent.fbcdn.net/img.jpg?oh=abc"
-        mock_resp.headers = {"Content-Type": "image/jpeg"}
-
-        def _iter(chunk_size=None):
-            yield jpeg
-
-        mock_resp.iter_content = _iter
+        mock_resp = self._mock_200(jpeg)
 
         with patch.object(validator._session, "get", return_value=mock_resp), \
              patch("audit_meta_creatives._is_private_host", return_value=False), \
              patch.object(aud.ThumbnailValidator, "_get_dimensions_full",
                           staticmethod(lambda data: (400, 300, None))):
-            r = validator.validate("https://scontent.fbcdn.net/img.jpg?oh=abc&oe=xyz", "ad_001")
+            r = validator.validate(
+                "https://scontent.fbcdn.net/img.jpg?oh=abc&oe=xyz", "ad_001"
+            )
 
         self.assertNotIn("oh=abc", r.get("url_sanitized", ""))
         self.assertNotIn("oe=xyz", r.get("url_sanitized", ""))
@@ -684,6 +793,166 @@ class TestThumbnailValidator(unittest.TestCase):
             aud.ThumbnailValidator._detect_mime(b"\x00\x01\x02\x03"),
             "application/octet-stream"
         )
+
+    # ── NOVOS testes v2.2 ─────────────────────────────────────────────────────
+
+    def test_redirect_to_unauthorized_domain_blocked(self):
+        """v2.2: redirect para domínio não autorizado deve ser bloqueado."""
+        validator = self._make_validator()
+
+        redirect_resp = MagicMock()
+        redirect_resp.status_code = 301
+        redirect_resp.headers = {"Location": "https://evil.example.com/img.jpg",
+                                  "Content-Type": ""}
+        redirect_resp.close = MagicMock()
+
+        with patch.object(validator._session, "get", return_value=redirect_resp), \
+             patch("audit_meta_creatives._is_private_host", return_value=False):
+            # URL original é autorizada
+            data, status, ct, final_url = validator._download(
+                "https://scontent.fbcdn.net/image.jpg"
+            )
+
+        # Deve retornar None pois destino do redirect é domínio não autorizado
+        self.assertIsNone(data)
+
+    def test_dns_resolution_failure_blocks_download(self):
+        """v2.2: host com DNS falho → _is_private_host retorna True → bloqueia."""
+        validator = self._make_validator()
+        with patch("audit_meta_creatives.socket.getaddrinfo",
+                   side_effect=socket.gaierror("NXDOMAIN")):
+            # 'scontent.fbcdn.net' passaria na checagem de host autorizado,
+            # mas DNS falha → _is_private_host retorna True → bloqueia
+            result = aud._is_private_host("scontent.fbcdn.net")
+        self.assertTrue(result)
+
+    def test_content_type_mismatch_recorded(self):
+        """v2.2: Content-Type jpeg no header mas bytes são PNG → mismatch registrado."""
+        validator = self._make_validator()
+        png_bytes = _make_png_bytes(300, 300)
+        # Header diz jpeg, bytes são PNG
+        mock_resp = self._mock_200(png_bytes, content_type="image/jpeg")
+
+        with patch.object(validator._session, "get", return_value=mock_resp), \
+             patch("audit_meta_creatives._is_private_host", return_value=False), \
+             patch.object(aud.ThumbnailValidator, "_get_dimensions_full",
+                          staticmethod(lambda data: (300, 300, None))):
+            r = validator.validate("https://scontent.fbcdn.net/img.jpg", "ad_001")
+
+        mismatch_issues = [i for i in r.get("issues", [])
+                           if "content_type_mismatch" in i]
+        self.assertTrue(len(mismatch_issues) > 0,
+                        f"Mismatch não registrado. Issues: {r.get('issues')}")
+        # Mismatch é aviso, não falha fatal
+        self.assertFalse(r.get("content_type_match"))
+
+    def test_truly_corrupted_image_recorded(self):
+        """v2.2: bytes JPEG corrompidos → Pillow falha → imagem_invalida registrado."""
+        validator = self._make_validator()
+        # Bytes com assinatura JPEG mas truncados/corrompidos
+        fake_jpeg = b"\xff\xd8\xff\xe0\x00\x00JUNK_CORRUPTED_DATA"
+        mock_resp = self._mock_200(fake_jpeg, content_type="image/jpeg")
+
+        with patch.object(validator._session, "get", return_value=mock_resp), \
+             patch("audit_meta_creatives._is_private_host", return_value=False):
+            r = validator.validate("https://scontent.fbcdn.net/corrupt.jpg", "ad_001")
+
+        # Se Pillow disponível: imagem_invalida. Se não: outra issue ou dimensoes_nao_lidas
+        if aud._PILLOW:
+            issues = r.get("issues", [])
+            has_invalid = any("imagem_invalida" in i or "dimensoes_nao_lidas" in i
+                              for i in issues)
+            self.assertTrue(has_invalid or not r["valid"],
+                            f"JPEG corrompido deveria falhar. Issues: {issues}")
+
+    def test_fallback_after_403(self):
+        """v2.2: thumbnail retorna 403 → tenta image_url."""
+        validator = self._make_validator()
+        jpeg = _make_jpeg_bytes(400, 300)
+
+        thumb_404_resp = MagicMock()
+        thumb_404_resp.status_code = 403
+        thumb_404_resp.headers = {"Content-Type": ""}
+        thumb_404_resp.close = MagicMock()
+
+        image_ok_resp = self._mock_200(jpeg)
+
+        creative = {
+            "thumbnail_url": "https://scontent.fbcdn.net/thumb.jpg",
+            "image_url":     "https://scontent.fbcdn.net/img.jpg",
+        }
+
+        call_count = [0]
+
+        def _side_effect(url, **kwargs):
+            call_count[0] += 1
+            if "thumb" in url:
+                return thumb_404_resp
+            return image_ok_resp
+
+        with patch.object(validator._session, "get", side_effect=_side_effect), \
+             patch("audit_meta_creatives._is_private_host", return_value=False), \
+             patch.object(aud.ThumbnailValidator, "_get_dimensions_full",
+                          staticmethod(lambda data: (400, 300, None))):
+            r = validator.validate_with_fallback(creative, "ad_001")
+
+        self.assertEqual(r["source_field"], "image_url",
+                         "Após 403 no thumbnail, deveria usar image_url")
+
+    def test_fallback_after_404(self):
+        """v2.2: thumbnail retorna 404 → tenta image_url."""
+        validator = self._make_validator()
+        jpeg = _make_jpeg_bytes(400, 300)
+
+        thumb_404_resp = MagicMock()
+        thumb_404_resp.status_code = 404
+        thumb_404_resp.headers = {"Content-Type": ""}
+        thumb_404_resp.close = MagicMock()
+
+        image_ok_resp = self._mock_200(jpeg)
+
+        creative = {
+            "thumbnail_url": "https://scontent.fbcdn.net/thumb.jpg",
+            "image_url":     "https://scontent.fbcdn.net/img.jpg",
+        }
+
+        def _side_effect(url, **kwargs):
+            if "thumb" in url:
+                return thumb_404_resp
+            return image_ok_resp
+
+        with patch.object(validator._session, "get", side_effect=_side_effect), \
+             patch("audit_meta_creatives._is_private_host", return_value=False), \
+             patch.object(aud.ThumbnailValidator, "_get_dimensions_full",
+                          staticmethod(lambda data: (400, 300, None))):
+            r = validator.validate_with_fallback(creative, "ad_001")
+
+        self.assertEqual(r["source_field"], "image_url",
+                         "Após 404 no thumbnail, deveria usar image_url")
+
+    def test_valid_png_real_pillow_in_memory(self):
+        """v2.2: PNG real (com Pillow) deve passar na validação completa."""
+        import importlib
+        if not importlib.util.find_spec("PIL"):
+            self.skipTest("Pillow não instalado")
+
+        validator = self._make_validator()
+        png_bytes = _make_real_png_bytes(300, 300)
+        mock_resp = self._mock_200(png_bytes, content_type="image/png")
+
+        with patch.object(validator._session, "get", return_value=mock_resp), \
+             patch("audit_meta_creatives._is_private_host", return_value=False):
+            r = validator.validate("https://scontent.fbcdn.net/img.png", "ad_001")
+
+        self.assertEqual(r["mime_detected"], "image/png")
+        # Verifica que dimensões foram lidas corretamente
+        self.assertIsNotNone(r.get("width"))
+        self.assertIsNotNone(r.get("height"))
+        # Se não há issues fatais, deve ser válido
+        fatal = [i for i in r.get("issues", [])
+                 if "content_type_mismatch" not in i]
+        if not fatal:
+            self.assertTrue(r["valid"], f"PNG real deveria ser válido. Issues: {r['issues']}")
 
 
 # ── 10. Seleção diversificada de anúncios ─────────────────────────────────────
@@ -829,6 +1098,38 @@ class TestBuildReport(unittest.TestCase):
         self.assertIn("thumbnail_validation", entry)
         self.assertTrue(entry["thumbnail_validation"]["valid"])
 
+    def test_delivery_fields_in_entry(self):
+        """v2.2: delivery_has_history e delivery_note presentes."""
+        creative     = _make_creative(video_id="vid_001")
+        cr_ext       = {"object_story_spec": None, "asset_feed_spec": None}
+        thumb        = {"valid": True, "issues": [], "source_field": "thumbnail_url"}
+        raw_groups   = _make_insight_groups(impressions="1000")
+        insights_raw = {"_raw_groups": raw_groups, "_period": {"date_preset": "lifetime"}}
+        ad = _make_ad()
+        ad["_has_historical_delivery"] = True
+        ad["_delivery_note"] = "entrega_historica_confirmada_via_insights"
+        entry = aud.build_ad_entry(ad, creative, "creative", cr_ext, thumb, insights_raw)
+        self.assertIn("delivery_has_history", entry)
+        self.assertIn("delivery_note", entry)
+        self.assertTrue(entry["delivery_has_history"])
+
+    def test_format_analysis_in_creative(self):
+        """v2.2: creative inclui format_analysis (analyze_creative)."""
+        entry = self._entry()
+        self.assertIn("format_analysis", entry["creative"])
+        fa = entry["creative"]["format_analysis"]
+        self.assertIn("media_format", fa)
+        self.assertIn("is_dynamic", fa)
+        self.assertIn("text_variations", fa)
+
+    def test_version_is_v22(self):
+        """v2.2: versão reportada no relatório é 2.2.0-poc."""
+        account = {"id": "123", "name": "CS", "account_status": 1,
+                   "currency": "BRL", "timezone_name": "America/Sao_Paulo"}
+        entry = self._entry()
+        report = aud.build_report(account, "v25.0", "v25.0", [entry], 10, [], [])
+        self.assertEqual(report["poc_meta_v2"]["version"], "2.2.0-poc")
+
 
 # ── 12. MetaAPIClient – inicialização segura ──────────────────────────────────
 
@@ -875,6 +1176,14 @@ class TestMetaAPIClientInit(unittest.TestCase):
         )
         with self.assertRaises(RuntimeError):
             client._check_timeout()
+
+    def test_request_limit_raises(self):
+        """v2.2: request_count > _MAX_REQUESTS → RuntimeError."""
+        client = self._make_client()
+        client.request_count = aud._MAX_REQUESTS + 1
+        with self.assertRaises(RuntimeError) as ctx:
+            client._check_timeout()
+        self.assertIn("requisições", str(ctx.exception).lower())
 
     def test_facebook_api_version_header_stored(self):
         import logging
@@ -941,6 +1250,15 @@ class TestExceptionSanitization(unittest.TestCase):
         p = aud._make_date_params("2026-01-01", None)
         self.assertIn("date_preset", p)
 
+    def test_make_date_params_invalid_format_raises(self):
+        """v2.2: data inválida levanta ValueError."""
+        with self.assertRaises(ValueError):
+            aud._make_date_params("01/01/2026", "2026-11-30")
+
+    def test_make_date_params_invalid_until_raises(self):
+        with self.assertRaises(ValueError):
+            aud._make_date_params("2026-01-01", "2026/11/30")
+
 
 # ── 14. Extração de criativo do pool ─────────────────────────────────────────
 
@@ -949,7 +1267,8 @@ class TestExtractCreativeFromPoolAd(unittest.TestCase):
     def test_creative_primary_over_adcreatives(self):
         ad = {
             "creative": {"id": "cr_primary", "video_id": "vid_001"},
-            "adcreatives": {"data": [{"id": "cr_fallback", "image_url": "https://x.fbcdn.net/img.jpg"}]},
+            "adcreatives": {"data": [{"id": "cr_fallback",
+                                       "image_url": "https://x.fbcdn.net/img.jpg"}]},
         }
         cr, source = aud._extract_creative_from_pool_ad(ad)
         self.assertEqual(cr["id"], "cr_primary")
@@ -957,7 +1276,8 @@ class TestExtractCreativeFromPoolAd(unittest.TestCase):
 
     def test_adcreatives_fallback_when_no_creative(self):
         ad = {
-            "adcreatives": {"data": [{"id": "cr_fallback", "image_url": "https://x.fbcdn.net/img.jpg"}]},
+            "adcreatives": {"data": [{"id": "cr_fallback",
+                                       "image_url": "https://x.fbcdn.net/img.jpg"}]},
         }
         cr, source = aud._extract_creative_from_pool_ad(ad)
         self.assertEqual(cr["id"], "cr_fallback")
@@ -975,6 +1295,119 @@ class TestExtractCreativeFromPoolAd(unittest.TestCase):
         cr, source = aud._extract_creative_from_pool_ad({"id": "ad_001"})
         self.assertEqual(source, "none")
         self.assertEqual(cr, {})
+
+
+# ── 15. Conta – campo business removido ──────────────────────────────────────
+
+class TestAccountQuery(unittest.TestCase):
+    """v2.2: campo 'business' deve estar ausente da query de conta (HTTP 400 code 100)."""
+
+    def test_no_business_field_in_account_query(self):
+        """get_account_info não deve enviar 'business' como campo."""
+        import logging
+        logger = logging.getLogger(f"acc_test_{id(self)}")
+        logger.addHandler(logging.NullHandler())
+        client = aud.MetaAPIClient(
+            "EAAFakeToken", "act_000000000000000", "v25.0", logger
+        )
+
+        captured_params = {}
+
+        def _mock_get(url, params=None, timeout=None, **kwargs):
+            captured_params.update(params or {})
+            mock = MagicMock()
+            mock.status_code = 200
+            mock.headers     = {}
+            mock.json.return_value = {"id": "000000000000000", "name": "CS"}
+            return mock
+
+        with patch.object(client._session, "get", side_effect=_mock_get):
+            client.get_account_info()
+
+        fields_sent = captured_params.get("fields", "")
+        self.assertNotIn("business", fields_sent,
+                         f"Campo 'business' não deve ser enviado. Fields: {fields_sent}")
+        self.assertIn("account_status", fields_sent)
+        self.assertIn("currency", fields_sent)
+
+
+# ── 16. Histórico via insights ────────────────────────────────────────────────
+
+class TestFetchHistoricalViaInsights(unittest.TestCase):
+    """v2.2: histórico buscado via /account/insights level=ad (não effective_status agrupado)."""
+
+    def _make_client(self):
+        import logging
+        logger = logging.getLogger(f"hist_test_{id(self)}")
+        logger.addHandler(logging.NullHandler())
+        return aud.MetaAPIClient(
+            "EAAFakeToken", "act_000000000000000", "v25.0", logger
+        )
+
+    def test_historical_via_insights_pool(self):
+        """Mock de insights retornando 2 ad_ids → preenchidos em pool.historical."""
+        client = self._make_client()
+
+        insights_response = {
+            "data": [
+                {"ad_id": "ad_hist_001", "ad_name": "Hist 1", "impressions": "1000", "spend": "5.00"},
+                {"ad_id": "ad_hist_002", "ad_name": "Hist 2", "impressions": "500",  "spend": "2.50"},
+            ]
+        }
+
+        ad_detail_001 = {
+            "id": "ad_hist_001", "name": "Hist 1",
+            "status": "PAUSED", "effective_status": "PAUSED",
+            "creative": {"id": "cr_h1", "image_url": "https://fbcdn.net/img.jpg"},
+        }
+        ad_detail_002 = {
+            "id": "ad_hist_002", "name": "Hist 2",
+            "status": "PAUSED", "effective_status": "PAUSED",
+            "creative": {"id": "cr_h2", "video_id": "vid_h2"},
+        }
+
+        call_count = [0]
+
+        def _mock_get(endpoint, params=None, **kwargs):
+            call_count[0] += 1
+            if "insights" in str(endpoint):
+                return insights_response
+            if "ad_hist_001" in str(endpoint):
+                return ad_detail_001
+            if "ad_hist_002" in str(endpoint):
+                return ad_detail_002
+            # Anúncios ativos: lista vazia
+            return {"data": [], "paging": {}}
+
+        with patch.object(client, "_get", side_effect=_mock_get), \
+             patch("audit_meta_creatives.time.sleep"):
+            pool = client.fetch_ad_pool(limit=10)
+
+        hist_ids = [ad["id"] for ad in pool["historical"]]
+        self.assertIn("ad_hist_001", hist_ids,
+                      f"ad_hist_001 não encontrado em pool.historical: {hist_ids}")
+        self.assertIn("ad_hist_002", hist_ids,
+                      f"ad_hist_002 não encontrado em pool.historical: {hist_ids}")
+
+    def test_insights_endpoint_parameters(self):
+        """Verifica que insights usa level=ad e date_preset=last_90d."""
+        client = self._make_client()
+        captured = {}
+
+        def _mock_get(endpoint, params=None, **kwargs):
+            if "insights" in str(endpoint):
+                captured.update(params or {})
+                return {"data": []}
+            return {"data": [], "paging": {}}
+
+        with patch.object(client, "_get", side_effect=_mock_get), \
+             patch("audit_meta_creatives.time.sleep"):
+            client._fetch_historical_ad_ids_via_insights(limit=20)
+
+        self.assertEqual(captured.get("level"), "ad",
+                         f"Insights deve usar level=ad. Params: {captured}")
+        self.assertEqual(captured.get("date_preset"), "last_90d",
+                         f"Insights deve usar date_preset=last_90d. Params: {captured}")
 
 
 if __name__ == "__main__":

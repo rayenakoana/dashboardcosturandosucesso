@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-audit_meta_creatives.py  –  v2.1.0-poc
+audit_meta_creatives.py  –  v2.2.0-poc
 =======================================
 Meta Ads Creatives Audit – Costurando Sucesso
 
-Versão: 2.1.0-poc
+Versão: 2.2.0-poc
 API   : v25.0 (padrão; configurável via META_API_VERSION)
 """
 
@@ -19,7 +19,7 @@ import sys
 import tempfile
 import time
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlparse, urlunparse
 
 # ── Verificação de dependências ───────────────────────────────────────────────
@@ -48,24 +48,24 @@ except ImportError:
 
 _DEFAULT_API_VERSION  = "v25.0"
 _API_HOST             = "https://graph.facebook.com"
-_REQUEST_TIMEOUT      = 30          # segundos por requisição
-_DOWNLOAD_TIMEOUT     = 20          # segundos para download de mídia
-_MAX_RETRIES          = 2           # tentativas extra por requisição
-_RETRY_BACKOFF        = 2.0         # segundos entre retries
-_RATE_PAUSE           = 0.8         # pausa entre chamadas à API
-_MAX_PAGES            = 4           # paginações máximas por endpoint
-_MAX_ADS_POOL         = 50          # pool total de anúncios
-_MIN_HISTORICAL_ADS   = 2           # mínimo de anúncios históricos na seleção
-_ADS_LIMIT            = 5           # padrão de anúncios na auditoria
-_DOWNLOAD_LIMIT_B     = 20 * 1024 * 1024  # 20 MB por imagem
-_MIN_DIMENSION_PX     = 100         # dimensão mínima aceitável em px
+_REQUEST_TIMEOUT      = 30
+_DOWNLOAD_TIMEOUT     = 20
+_MAX_RETRIES          = 2
+_RETRY_BACKOFF        = 2.0
+_RATE_PAUSE           = 0.8
+_MAX_PAGES            = 4
+_MAX_ADS_POOL         = 50
+_MIN_HISTORICAL_ADS   = 2
+_ADS_LIMIT            = 5
+_DOWNLOAD_LIMIT_B     = 20 * 1024 * 1024
+_MIN_DIMENSION_PX     = 100
 _VALID_MIMES          = {"image/jpeg", "image/png", "image/gif", "image/webp"}
-_MAX_EXEC_SECONDS     = 300         # 5 minutos de limite total
+_MAX_EXEC_SECONDS     = 300
+_MAX_REQUESTS         = 300   # limite global de requisições
+_MAX_REDIRECT_HOPS    = 3     # máximo de redirecionamentos por download
 
-# Header correto para versão efetiva da API Meta
 _FB_API_VERSION_HEADER = "facebook-api-version"
 
-# Domínios autorizados para download de mídia Meta/Instagram
 _AUTHORIZED_MEDIA_SUFFIXES = (
     "fbcdn.net",
     "fbsbx.com",
@@ -82,18 +82,21 @@ _CREATIVE_FIELDS_BASIC = (
     "object_story_id,effective_object_story_id,image_hash"
 )
 
-# Campos de criativo – passagem 2 (podem falhar por tipo)
+# Campos de criativo – passagem 2
 _CREATIVE_FIELDS_EXTENDED = "object_story_spec,asset_feed_spec"
 
 # Campos de insights – diretos (grupo 1)
 _INSIGHTS_DIRECT = [
     "impressions", "reach", "frequency", "spend", "cpm",
+    "clicks", "cpc",
     "inline_link_clicks", "inline_link_click_ctr",
-    "outbound_clicks", "ctr", "cost_per_inline_link_click",
+    "outbound_clicks", "outbound_clicks_ctr",
+    "ctr", "cost_per_inline_link_click",
     "quality_ranking", "engagement_rate_ranking", "conversion_rate_ranking",
 ]
 
 # Campos de insights – baseados em ações/vídeo (grupo 2)
+# video_view_3s_actions removido (campo rejeitado pela API); extraído de actions[action_type=video_view]
 _INSIGHTS_ACTIONS = [
     "actions", "cost_per_action_type",
     "video_play_actions",
@@ -103,9 +106,6 @@ _INSIGHTS_ACTIONS = [
     "video_thruplay_watched_actions",
 ]
 
-# Campo de vídeo de 3 segundos (testado separadamente)
-_INSIGHTS_VIDEO_3S = ["video_view_3s_actions"]
-
 # Breakdowns testados
 _BREAKDOWNS = [
     ("age_gender",    "age,gender"),
@@ -114,11 +114,13 @@ _BREAKDOWNS = [
     ("placement_pos", "publisher_platform,platform_position"),
 ]
 
+# Campos de breakdown expandidos (tenta spend/cliques; fallback para básico)
+_BREAKDOWN_FIELDS_EXPANDED = "impressions,reach,spend,inline_link_clicks"
+_BREAKDOWN_FIELDS_BASIC    = "impressions,reach"
+
 # ── Segurança: filtro de log ──────────────────────────────────────────────────
 
 class _TokenFilter(logging.Filter):
-    """Remove token de acesso de qualquer mensagem de log."""
-
     def __init__(self, token: str) -> None:
         super().__init__()
         self._token = token
@@ -154,13 +156,17 @@ def _setup_logging(token: str, log_dir: str) -> logging.Logger:
     logger.handlers = []
     logger.addHandler(fh)
     logger.addHandler(sh)
+    # Restringe permissões do arquivo de log
+    try:
+        os.chmod(fname, 0o600)
+    except OSError:
+        pass
     return logger
 
 
 # ── Utilitários de sanitização ────────────────────────────────────────────────
 
 def _safe_url(url: str) -> str:
-    """Retorna apenas scheme+host+path; remove query params."""
     try:
         p = urlparse(url)
         if not p.scheme or not p.netloc:
@@ -171,7 +177,6 @@ def _safe_url(url: str) -> str:
 
 
 def _strip_url_params(url: str) -> str:
-    """Remove query params e fragment de uma URL para inclusão no relatório."""
     try:
         p = urlparse(url)
         return urlunparse((p.scheme, p.netloc, p.path, "", "", ""))
@@ -187,7 +192,6 @@ def _extract_domain(url: str) -> str:
 
 
 def _sanitize_meta_error(body: dict) -> dict:
-    """Extrai apenas campos seguros de um erro da Meta API."""
     err = body.get("error", {})
     return {
         "code":          err.get("code"),
@@ -198,7 +202,6 @@ def _sanitize_meta_error(body: dict) -> dict:
 
 
 def _classify_api_error(err_info: dict) -> str:
-    """Categoriza erro da API como incompatível, sem permissão ou temporário."""
     code = err_info.get("code", 0) or 0
     if code in (190, 10, 200, 274):
         return "permission_error"
@@ -218,7 +221,10 @@ def _is_authorized_media_host(hostname: str) -> bool:
 
 
 def _is_private_host(hostname: str) -> bool:
-    """Retorna True se o hostname resolver para um endereço privado/loopback."""
+    """
+    Retorna True se o hostname resolver para endereço privado/loopback/link_local.
+    Falha segura: DNS resolution error → retorna True (bloqueia requisição).
+    """
     try:
         ip = ipaddress.ip_address(hostname)
         return ip.is_private or ip.is_loopback or ip.is_link_local
@@ -230,13 +236,15 @@ def _is_private_host(hostname: str) -> bool:
             ip = ipaddress.ip_address(info[4][0])
             if ip.is_private or ip.is_loopback or ip.is_link_local:
                 return True
+        return False
+    except socket.gaierror:
+        # Falha na resolução DNS → falha segura (bloquear)
+        return True
     except Exception:
-        pass
-    return False
+        return True
 
 
 def _check_media_url(url: str) -> Optional[str]:
-    """Verifica se a URL é segura para download. Retorna None se OK, mensagem de erro caso contrário."""
     parsed = urlparse(url)
     if parsed.scheme != "https":
         return f"scheme_invalido: {parsed.scheme}"
@@ -248,6 +256,13 @@ def _check_media_url(url: str) -> Optional[str]:
     if _is_private_host(hostname):
         return f"host_privado: {hostname}"
     return None
+
+
+# ── Validação de data ─────────────────────────────────────────────────────────
+
+def _validate_date_str(d: str) -> None:
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", d):
+        raise ValueError(f"Data inválida: '{d}'. Formato esperado: YYYY-MM-DD")
 
 
 # ── Carregamento de credenciais ───────────────────────────────────────────────
@@ -280,8 +295,9 @@ def load_credentials() -> dict:
 
 
 def _make_date_params(since: Optional[str], until: Optional[str]) -> dict:
-    """Retorna parâmetros de período para insights: explícito ou lifetime."""
     if since and until:
+        _validate_date_str(since)
+        _validate_date_str(until)
         return {"time_range": json.dumps({"since": since, "until": until})}
     return {"date_preset": "lifetime"}
 
@@ -312,6 +328,10 @@ class MetaAPIClient:
             raise RuntimeError(
                 f"Limite de tempo de execução atingido ({_MAX_EXEC_SECONDS}s)"
             )
+        if self.request_count > _MAX_REQUESTS:
+            raise RuntimeError(
+                f"Limite de requisições atingido ({_MAX_REQUESTS})"
+            )
 
     def _get(self, endpoint: str, params: Optional[dict] = None,
              timeout: int = _REQUEST_TIMEOUT) -> dict:
@@ -329,7 +349,6 @@ class MetaAPIClient:
                     allow_redirects=False,
                 )
 
-                # Bloqueia redirecionamentos para domínios externos
                 if resp.status_code in (301, 302, 307, 308):
                     loc = resp.headers.get("Location", "")
                     loc_domain = _extract_domain(loc)
@@ -342,7 +361,6 @@ class MetaAPIClient:
 
                 resp.raise_for_status()
 
-                # Registrar versão efetiva retornada (facebook-api-version, não x-fb-rev)
                 fb_ver = resp.headers.get(_FB_API_VERSION_HEADER, "")
                 if fb_ver and self.api_version_reported is None:
                     self.api_version_reported = fb_ver
@@ -391,10 +409,11 @@ class MetaAPIClient:
         return data
 
     def get_account_info(self) -> dict:
+        """Campo 'business' removido: exige business_management (HTTP 400 code 100)."""
         self._log.info("Buscando informações da conta: %s", self.account_id)
         data = self._get(
             self.account_id,
-            {"fields": "id,name,account_status,currency,timezone_name,business"},
+            {"fields": "id,name,account_status,currency,timezone_name"},
         )
         self._log.info(
             "Conta: %s | status=%s | moeda=%s | tz=%s",
@@ -406,10 +425,6 @@ class MetaAPIClient:
     # ── Busca de anúncios ──────────────────────────────────────────────────────
 
     def _fetch_ads_page(self, statuses: list, after: Optional[str] = None) -> dict:
-        """
-        Usa 'creative{...}' como expansão primária e mantém 'adcreatives{...}'
-        como campo alternativo para validação de estrutura.
-        """
         params: dict = {
             "fields": (
                 f"id,name,status,effective_status,campaign_id,adset_id,"
@@ -427,52 +442,124 @@ class MetaAPIClient:
         return self._get(f"{self.account_id}/ads", params)
 
     def _extract_primary_creative(self, ad: dict) -> Tuple[dict, str]:
-        """
-        Retorna (creative_dict, source) onde source é 'creative' ou 'adcreatives'.
-        'creative' (singular) tem prioridade sobre 'adcreatives' (array).
-        """
-        # Expansão primária: creative (objeto único)
         cr = ad.get("creative")
         if cr and isinstance(cr, dict) and cr.get("id"):
             return cr, "creative"
-        # Fallback: adcreatives (array) – pegar o primeiro
         adcr_list = ad.get("adcreatives", {}).get("data", [])
         if adcr_list and isinstance(adcr_list[0], dict):
             return adcr_list[0], "adcreatives"
         return {}, "none"
 
+    def _fetch_historical_ad_ids_via_insights(self, limit: int = 50) -> List[str]:
+        """
+        Busca anúncios com entrega histórica via endpoint de insights da conta.
+        Mais confiável que filtro por effective_status (HTTP 400 no v25.0).
+        """
+        self._log.info("Buscando anúncios históricos via insights (últimos 90d)...")
+        try:
+            time.sleep(_RATE_PAUSE)
+            data = self._get(
+                f"{self.account_id}/insights",
+                {
+                    "fields":      "ad_id,ad_name,impressions,spend",
+                    "level":       "ad",
+                    "date_preset": "last_90d",
+                    "limit":       limit,
+                },
+            )
+            items = data.get("data", [])
+            ad_ids = [item["ad_id"] for item in items if "ad_id" in item]
+            self._log.info("  Insights: %d anúncios com entrega nos últimos 90d", len(ad_ids))
+            return ad_ids
+        except Exception as exc:
+            self._log.warning("Falha ao buscar histórico via insights: %s", type(exc).__name__)
+            return []
+
+    def _fetch_ad_by_id(self, ad_id: str) -> Optional[dict]:
+        """Busca um anúncio individualmente com todos os campos de criativo."""
+        try:
+            time.sleep(_RATE_PAUSE)
+            fields = (
+                f"id,name,status,effective_status,campaign_id,adset_id,"
+                f"created_time,updated_time,"
+                f"campaign{{id,name,objective}},"
+                f"adset{{id,name}},"
+                f"creative{{{_CREATIVE_FIELDS_BASIC}}},"
+                f"adcreatives{{{_CREATIVE_FIELDS_BASIC}}}"
+            )
+            data = self._get(ad_id, {"fields": fields})
+            return data
+        except Exception as exc:
+            self._log.warning("Falha ao buscar ad_id=%s: %s", ad_id, type(exc).__name__)
+            return None
+
     def fetch_ad_pool(self, limit: int = _MAX_ADS_POOL) -> dict:
         """
-        Busca ativos e históricos separadamente; garante representação histórica.
+        Estratégia v2.2:
+        1. Ativos: effective_status=["ACTIVE"] (funciona).
+        2. Históricos: account/insights level=ad (confirmado na VPS).
+        3. Fallback: effective_status=["PAUSED"] (single status – menos propenso a HTTP 400).
         Retorna {"active": [...], "historical": [...]}.
         """
         self._log.info("Buscando pool de anúncios (alvo: %d)...", limit)
         buckets: dict = {"active": [], "historical": []}
 
-        status_groups = [
-            (["ACTIVE"], "active"),
-            (["PAUSED", "ARCHIVED", "DELETED",
-              "CAMPAIGN_PAUSED", "ADSET_PAUSED"], "historical"),
-        ]
+        # ── 1. Ativos ──────────────────────────────────────────────────────────
+        after: Optional[str] = None
+        for page in range(_MAX_PAGES):
+            try:
+                data = self._fetch_ads_page(["ACTIVE"], after)
+            except Exception:
+                self._log.warning("Falha ao buscar anúncios ativos – continuando.")
+                break
+            items = data.get("data", [])
+            for item in items:
+                item["_has_historical_delivery"] = True  # ativo = entregando
+                item["_delivery_note"]           = "ativo"
+            buckets["active"].extend(items)
+            self._log.info("  Pág %d (active): +%d (total=%d)",
+                           page + 1, len(items), len(buckets["active"]))
+            paging = data.get("paging", {})
+            after  = paging.get("cursors", {}).get("after")
+            if not after or not paging.get("next") or len(buckets["active"]) >= limit // 2:
+                break
+            time.sleep(_RATE_PAUSE)
 
-        for statuses, bucket in status_groups:
-            after: Optional[str] = None
-            bucket_limit = limit // 2
-            for page in range(_MAX_PAGES):
+        active_ids = {ad["id"] for ad in buckets["active"]}
+
+        # ── 2. Históricos via insights ─────────────────────────────────────────
+        historical_ids = self._fetch_historical_ad_ids_via_insights(limit=limit // 2)
+        for ad_id in historical_ids:
+            if ad_id in active_ids:
+                continue
+            if len(buckets["historical"]) >= limit // 2:
+                break
+            ad = self._fetch_ad_by_id(ad_id)
+            if ad:
+                ad["_has_historical_delivery"] = True
+                ad["_delivery_note"]           = "entrega_historica_confirmada_via_insights"
+                buckets["historical"].append(ad)
+                active_ids.add(ad_id)
+
+        # ── 3. Fallback: pausados (single status) ─────────────────────────────
+        if len(buckets["historical"]) < _MIN_HISTORICAL_ADS:
+            self._log.info("Histórico insuficiente, tentando anúncios pausados...")
+            for single_status in (["PAUSED"], ["CAMPAIGN_PAUSED"], ["ADSET_PAUSED"]):
+                if len(buckets["historical"]) >= _MIN_HISTORICAL_ADS:
+                    break
                 try:
-                    data = self._fetch_ads_page(statuses, after)
-                except Exception:
-                    self._log.warning("Falha ao buscar anúncios (%s) – continuando.", bucket)
-                    break
-                items = data.get("data", [])
-                buckets[bucket].extend(items)
-                self._log.info("  Pág %d (%s): +%d (total=%d)",
-                               page + 1, bucket, len(items), len(buckets[bucket]))
-                paging = data.get("paging", {})
-                after  = paging.get("cursors", {}).get("after")
-                if not after or not paging.get("next") or len(buckets[bucket]) >= bucket_limit:
-                    break
-                time.sleep(_RATE_PAUSE)
+                    time.sleep(_RATE_PAUSE)
+                    paused_data = self._fetch_ads_page(single_status)
+                    for item in paused_data.get("data", []):
+                        if item["id"] not in active_ids:
+                            item["_has_historical_delivery"] = False
+                            item["_delivery_note"]           = "pausado_entrega_nao_confirmada"
+                            buckets["historical"].append(item)
+                            active_ids.add(item["id"])
+                        if len(buckets["historical"]) >= _MIN_HISTORICAL_ADS:
+                            break
+                except Exception as exc:
+                    self._log.warning("Falha ao buscar %s: %s", single_status, type(exc).__name__)
 
         total = len(buckets["active"]) + len(buckets["historical"])
         self._log.info("Pool: %d ativos + %d históricos = %d total",
@@ -482,7 +569,6 @@ class MetaAPIClient:
     # ── Criativo estendido ─────────────────────────────────────────────────────
 
     def fetch_creative_extended(self, creative_id: str) -> dict:
-        """Busca object_story_spec e asset_feed_spec separadamente."""
         result: dict = {"object_story_spec": None, "asset_feed_spec": None}
         try:
             data = self._get(creative_id, {"fields": _CREATIVE_FIELDS_EXTENDED})
@@ -497,7 +583,6 @@ class MetaAPIClient:
 
     def _fetch_insights_fields(self, ad_id: str, fields: str,
                                 date_params: dict) -> Optional[dict]:
-        """Busca um grupo de campos de insights; retorna o primeiro item ou None."""
         try:
             data = self._get(
                 f"{ad_id}/insights",
@@ -518,17 +603,15 @@ class MetaAPIClient:
     def _fetch_fields_with_fallback(self, ad_id: str, fields: list,
                                      date_params: dict) -> Tuple[dict, dict]:
         """
-        Tenta buscar todos os campos de uma vez. Se falhar, tenta um por um.
-        Retorna (valores_obtidos, erros_por_campo).
+        Tenta grupo → em falha, tenta cada campo individualmente.
+        Não repete campo que já falhou individualmente.
         """
-        # Tentativa agrupada
         try:
             raw = self._fetch_insights_fields(ad_id, ",".join(fields), date_params)
             return raw or {}, {}
         except _InsightsFieldError:
             pass
 
-        # Fallback campo a campo
         values:  dict = {}
         errors:  dict = {}
         for field in fields:
@@ -539,48 +622,26 @@ class MetaAPIClient:
                     values[field] = raw[field]
             except _InsightsFieldError as exc:
                 errors[field] = _classify_api_error(exc.err_info)
-            except Exception as exc:
+            except Exception:
                 errors[field] = "temporary_error"
         return values, errors
 
-    def fetch_ad_insights(self, ad_id: str, date_params: Optional[dict] = None) -> dict:
-        """Busca insights em grupos, com fallback por campo; retorna grupos brutos."""
-        if date_params is None:
-            date_params = {"date_preset": "lifetime"}
-        results: dict = {"_raw_groups": {}, "_period": date_params}
-
-        # Grupo 1: campos diretos
-        time.sleep(_RATE_PAUSE)
-        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_DIRECT, date_params)
-        results["_raw_groups"]["direct"]       = vals
-        results["_raw_groups"]["direct_errors"] = errs
-
-        # Grupo 2: actions e vídeo
-        time.sleep(_RATE_PAUSE)
-        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_ACTIONS, date_params)
-        results["_raw_groups"]["actions"]       = vals
-        results["_raw_groups"]["actions_errors"] = errs
-
-        # Grupo 3: views de 3 segundos (campo opcional)
-        time.sleep(_RATE_PAUSE)
-        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_VIDEO_3S, date_params)
-        results["_raw_groups"]["video_3s"]       = vals
-        results["_raw_groups"]["video_3s_errors"] = errs
-
-        # Breakdowns
-        for bd_key, bd_val in _BREAKDOWNS:
-            time.sleep(_RATE_PAUSE)
+    def _fetch_breakdown(self, ad_id: str, bd_val: str,
+                         date_params: dict) -> dict:
+        """Tenta campos expandidos; em falha usa campos básicos."""
+        for fields in (_BREAKDOWN_FIELDS_EXPANDED, _BREAKDOWN_FIELDS_BASIC):
             try:
                 bd_data = self._get(
                     f"{ad_id}/insights",
-                    {"fields": "impressions,reach",
-                     "breakdowns": bd_val,
+                    {"fields": fields, "breakdowns": bd_val,
                      **date_params, "level": "ad"},
                 )
                 items = bd_data.get("data", [])
-                results["_raw_groups"][f"breakdown_{bd_key}"] = {
+                return {
                     "status":  "available_with_value" if items else "available_zero",
                     "records": len(items),
+                    "fields":  fields,
+                    "data":    items[:50],  # limitar a 50 linhas por breakdown
                 }
             except requests.exceptions.HTTPError as exc:
                 body = {}
@@ -589,9 +650,50 @@ class MetaAPIClient:
                 except Exception:
                     pass
                 cat = _classify_api_error(_sanitize_meta_error(body))
-                results["_raw_groups"][f"breakdown_{bd_key}"] = {"status": cat}
+                if cat == "incompatible" and fields == _BREAKDOWN_FIELDS_EXPANDED:
+                    continue  # tenta versão básica
+                return {"status": cat, "records": 0, "data": []}
             except Exception:
-                results["_raw_groups"][f"breakdown_{bd_key}"] = {"status": "temporary_error"}
+                if fields == _BREAKDOWN_FIELDS_EXPANDED:
+                    continue
+                return {"status": "temporary_error", "records": 0, "data": []}
+        return {"status": "incompatible", "records": 0, "data": []}
+
+    def fetch_ad_insights(self, ad_id: str, date_params: Optional[dict] = None) -> dict:
+        """Busca insights em grupos; sem video_view_3s_actions (rejeitado pela API v25.0)."""
+        if date_params is None:
+            date_params = {"date_preset": "lifetime"}
+        results: dict = {
+            "_raw_groups":  {},
+            "_period":      date_params,
+            "_attribution": {
+                "meta_default_window": "7d_click_1d_view",
+                "note": "Janela padrão Meta. Verificar attribution_setting da conta para janelas customizadas.",
+            },
+        }
+
+        # Grupo 1: campos diretos
+        time.sleep(_RATE_PAUSE)
+        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_DIRECT, date_params)
+        results["_raw_groups"]["direct"]        = vals
+        results["_raw_groups"]["direct_errors"] = errs
+
+        # Grupo 2: actions e vídeo
+        time.sleep(_RATE_PAUSE)
+        vals, errs = self._fetch_fields_with_fallback(ad_id, _INSIGHTS_ACTIONS, date_params)
+        results["_raw_groups"]["actions"]        = vals
+        results["_raw_groups"]["actions_errors"] = errs
+
+        # Preservar tipos de ação originais para auditoria
+        if vals and "actions" in vals:
+            results["_raw_actions"] = vals["actions"]
+
+        # Breakdowns com dados completos
+        for bd_key, bd_val in _BREAKDOWNS:
+            time.sleep(_RATE_PAUSE)
+            results["_raw_groups"][f"breakdown_{bd_key}"] = self._fetch_breakdown(
+                ad_id, bd_val, date_params
+            )
 
         return results
 
@@ -609,7 +711,12 @@ def classify_creative(creative: dict) -> Tuple[str, list]:
     Retorna (formato, evidências[]).
     Classificação exclusivamente por campos estruturais – nunca pelo nome.
     Formatos: CAROUSEL, FLEXIBLE, MIXED, VIDEO, IMAGE, UNKNOWN.
-    SHARE: investigado, nunca assumido como VIDEO.
+
+    FLEXIBLE: somente quando ad_formats contém múltiplos tipos distintos.
+    MIXED: somente quando asset_feed_spec.videos E asset_feed_spec.images presentes.
+           video_id + image_url/hash = VIDEO (image pode ser thumbnail do vídeo).
+    SHARE: investigado estruturalmente; nunca assumido como VIDEO.
+    Múltiplas variações de texto (bodies) sozinhas não comprovam FLEXIBLE.
     """
     evidences: list = []
 
@@ -620,38 +727,82 @@ def classify_creative(creative: dict) -> Tuple[str, list]:
     asset_spec = creative.get("asset_feed_spec")
     story_spec = creative.get("object_story_spec") or {}
 
-    has_video = bool(video_id)
-    has_image = bool(image_url or image_hash)
+    # Investigar object_story_spec
+    video_data = None
+    link_data  = {}
+    if isinstance(story_spec, dict):
+        video_data = story_spec.get("video_data")
+        link_data  = story_spec.get("link_data") or {}
 
-    # MIXED – presença simultânea de vídeo e imagem
-    if has_video and has_image:
-        evidences.append(f"video_id: presente")
-        evidences.append(f"image_url/hash: presente")
-        return "MIXED", evidences
+    child_attachments = link_data.get("child_attachments", []) if isinstance(link_data, dict) else []
 
     # CAROUSEL – child_attachments com mais de um item
-    link_data = story_spec.get("link_data", {})
-    child     = link_data.get("child_attachments", [])
-    if child and len(child) > 1:
-        evidences.append(f"child_attachments: {len(child)} itens")
+    if len(child_attachments) > 1:
+        evidences.append(f"child_attachments: {len(child_attachments)} itens")
         return "CAROUSEL", evidences
 
-    # FLEXIBLE – asset_feed_spec com múltiplos itens
-    if isinstance(asset_spec, dict):
-        images = asset_spec.get("images", [])
-        bodies = asset_spec.get("bodies", [])
-        if len(images) > 1 or len(bodies) > 1:
-            evidences.append(f"asset_feed_spec: images={len(images)} bodies={len(bodies)}")
-            return "FLEXIBLE", evidences
+    # Investigar asset_feed_spec
+    has_af_video   = False
+    has_af_image   = False
+    is_flexible    = False
+    af_bodies_len  = 0
+    af_images_len  = 0
+    af_videos_len  = 0
 
-    # VIDEO – confirmado por video_id
+    if isinstance(asset_spec, dict):
+        af_videos  = asset_spec.get("videos",  []) or []
+        af_images  = asset_spec.get("images",  []) or []
+        af_bodies  = asset_spec.get("bodies",  []) or []
+        af_formats = asset_spec.get("ad_formats", []) or []
+        af_rules   = asset_spec.get("asset_customization_rules") or []
+
+        has_af_video  = len(af_videos) > 0
+        has_af_image  = len(af_images) > 0
+        af_bodies_len = len(af_bodies)
+        af_images_len = len(af_images)
+        af_videos_len = len(af_videos)
+
+        if af_bodies_len > 0:
+            evidences.append(f"asset_feed_spec.bodies: {af_bodies_len} variações de texto (não comprova formato)")
+
+        if has_af_video:
+            evidences.append(f"asset_feed_spec.videos: {af_videos_len} itens")
+        if has_af_image:
+            evidences.append(f"asset_feed_spec.images: {af_images_len} itens")
+        if af_rules:
+            evidences.append("asset_feed_spec.asset_customization_rules: presente")
+
+        # FLEXIBLE somente por ad_formats com múltiplos tipos distintos
+        if isinstance(af_formats, list) and len(af_formats) >= 1:
+            unique_formats = {str(f).upper() for f in af_formats}
+            evidences.append(f"asset_feed_spec.ad_formats: {sorted(unique_formats)}")
+            if len(unique_formats) > 1:
+                is_flexible = True
+
+    if is_flexible:
+        return "FLEXIBLE", evidences
+
+    # MIXED via asset_feed_spec: vídeos E imagens como ativos independentes
+    if has_af_video and has_af_image:
+        return "MIXED", evidences
+
+    # Presença de vídeo (video_id OU video_data OU asset_feed_spec.videos)
+    has_video = bool(video_id) or bool(video_data) or has_af_video
+
     if has_video:
-        evidences.append("video_id: presente")
+        if video_id:
+            evidences.append("video_id: presente")
+        if video_data:
+            evidences.append("object_story_spec.video_data: presente")
         if obj_type:
             evidences.append(f"object_type: {obj_type}")
+        # Nota: image_url/image_hash com video_id = thumbnail, não ativo independente
+        if (image_url or image_hash) and not has_af_image:
+            evidences.append("image_url/hash presente (tratado como thumbnail do vídeo, não MIXED)")
         return "VIDEO", evidences
 
-    # IMAGE – confirmado por image_url ou image_hash
+    # IMAGE – confirmado por image_url, image_hash ou asset_feed_spec.images
+    has_image = bool(image_url or image_hash) or has_af_image
     if has_image:
         if image_url:
             evidences.append("image_url: presente")
@@ -666,7 +817,6 @@ def classify_creative(creative: dict) -> Tuple[str, list]:
         evidences.append(f"object_type: {obj_type}")
         return "IMAGE", evidences
 
-    # VIDEO declarado explicitamente, sem SHARE (que requer investigação)
     if obj_type == "VIDEO":
         evidences.append(f"object_type: {obj_type}")
         return "VIDEO", evidences
@@ -680,16 +830,53 @@ def classify_creative(creative: dict) -> Tuple[str, list]:
     return "UNKNOWN", evidences
 
 
+def analyze_creative(creative: dict) -> dict:
+    """
+    Retorna metadados ricos de formato, separando:
+    - Formato principal de mídia
+    - Configuração flexível/dinâmica
+    - Variações de texto
+    - Contagem de ativos de mídia
+    """
+    fmt, evidences = classify_creative(creative)
+    asset_spec = creative.get("asset_feed_spec") or {}
+    story_spec = creative.get("object_story_spec") or {}
+
+    af_bodies   = (asset_spec.get("bodies",   []) or []) if isinstance(asset_spec, dict) else []
+    af_images   = (asset_spec.get("images",   []) or []) if isinstance(asset_spec, dict) else []
+    af_videos   = (asset_spec.get("videos",   []) or []) if isinstance(asset_spec, dict) else []
+    af_formats  = (asset_spec.get("ad_formats", []) or []) if isinstance(asset_spec, dict) else []
+    af_rules    = (asset_spec.get("asset_customization_rules") or []) if isinstance(asset_spec, dict) else []
+
+    link_data   = story_spec.get("link_data", {}) if isinstance(story_spec, dict) else {}
+    child_att   = link_data.get("child_attachments", []) if isinstance(link_data, dict) else []
+
+    is_dynamic = bool(
+        len(af_formats) > 1 or
+        bool(af_rules) or
+        len(af_images) > 1 or
+        len(af_videos) > 1 or
+        len(af_bodies) > 1
+    )
+
+    return {
+        "media_format":    fmt,
+        "is_dynamic":      is_dynamic,
+        "text_variations": len(af_bodies),
+        "image_assets":    len(af_images),
+        "video_assets":    len(af_videos),
+        "has_carousel":    len(child_att) > 1,
+        "ad_formats":      [str(f) for f in af_formats],
+        "format_evidence": evidences,
+    }
+
+
 # ── Seleção diversificada ─────────────────────────────────────────────────────
 
 _FORMAT_PRIORITY = ["CAROUSEL", "FLEXIBLE", "MIXED", "VIDEO", "IMAGE", "UNKNOWN"]
 
 
 def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
-    """
-    Seleciona até `limit` anúncios priorizando diversidade de formato e
-    garantindo mínimo de anúncios históricos (_MIN_HISTORICAL_ADS).
-    """
     active     = pool.get("active", [])
     historical = pool.get("historical", [])
 
@@ -698,18 +885,15 @@ def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
         fmt, _ = classify_creative(cr)
         return fmt
 
-    # Garante mínimo de históricos
-    min_hist = min(_MIN_HISTORICAL_ADS, len(historical))
+    min_hist     = min(_MIN_HISTORICAL_ADS, len(historical))
     slots_active = max(0, limit - min_hist)
 
-    # Classificação e seleção com diversidade de formato
-    selected: list = []
+    selected: list   = []
     seen_formats: set = set()
 
     for target_fmt in _FORMAT_PRIORITY:
         if len(selected) >= limit:
             break
-        # Ativos primeiro para esse formato
         for ad in active:
             if len(selected) >= slots_active:
                 break
@@ -719,7 +903,6 @@ def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
                 seen_formats.add(fmt)
                 break
 
-    # Preencher com históricos garantindo mínimo
     hist_added = 0
     for target_fmt in _FORMAT_PRIORITY:
         if hist_added >= min_hist and len(selected) >= limit:
@@ -734,7 +917,6 @@ def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
                 seen_formats.add(fmt)
                 break
 
-    # Preencher restante com qualquer anúncio
     all_ads = active + historical
     for ad in all_ads:
         if len(selected) >= limit:
@@ -746,7 +928,6 @@ def select_diverse_ads(pool: dict, limit: int = _ADS_LIMIT) -> list:
 
 
 def _extract_creative_from_pool_ad(ad: dict) -> Tuple[dict, str]:
-    """Extrai creative de um ad do pool usando 'creative' como primário."""
     cr = ad.get("creative")
     if cr and isinstance(cr, dict) and cr.get("id"):
         return cr, "creative"
@@ -761,21 +942,19 @@ def _extract_creative_from_pool_ad(ad: dict) -> Tuple[dict, str]:
 class ThumbnailValidator:
     """
     Baixa e valida capas via HTTPS, sem credenciais Meta.
-    Verifica: HTTPS obrigatório, host autorizado, sem IPs privados,
-    MIME por assinatura real, Pillow completo, dimensões, limpeza de temporários.
+    v2.2: redirecionamentos validados antes de seguir, sem allow_redirects=True.
     """
 
     def __init__(self, logger: logging.Logger) -> None:
         self._log     = logger
         self._session = requests.Session()
-        # SEM Authorization – capas são URLs públicas de CDN
-        self._session.headers.update({"User-Agent": "Mozilla/5.0 (compatible; audit-poc/2.1)"})
+        self._session.headers.update({"User-Agent": "Mozilla/5.0 (compatible; audit-poc/2.2)"})
 
     def validate_with_fallback(self, creative: dict, ad_id: str) -> dict:
         """
-        Tenta thumbnail_url primeiro; se falhar ou resolução baixa, tenta image_url.
+        Tenta thumbnail_url primeiro; em 403/404/corrompida/baixa-resolução → tenta image_url.
+        Registra tentativas e motivos de falha.
         """
-        # Monta lista de candidatos: thumbnail_url → image_url
         candidates = []
         for field in ("thumbnail_url", "image_url"):
             val = creative.get(field)
@@ -787,15 +966,23 @@ class ThumbnailValidator:
 
         result = None
         for url, field in candidates:
+            self._log.info("Tentando capa campo=%s ad_id=%s", field, ad_id)
             r = self.validate(url, ad_id)
             r["source_field"] = field
             if r.get("valid"):
                 return r
-            # Tentar próximo se resolução insuficiente ou MIME inválido
+            self._log.info("Capa campo=%s falhou: %s", field, r.get("issues"))
             if result is None:
                 result = r
-            failed_issues = set(r.get("issues", []))
-            if any("resolucao" in i or "mime" in i for i in failed_issues):
+            # Continuar para próximo candidato em casos recuperáveis
+            issues_set = set(r.get("issues", []))
+            http_status = r.get("http_status")
+            recoverable = (
+                http_status in (403, 404) or
+                any("resolucao" in i or "mime" in i or "imagem_invalida" in i
+                    for i in issues_set)
+            )
+            if recoverable:
                 continue
             break
 
@@ -805,12 +992,13 @@ class ThumbnailValidator:
         result: dict = {
             "ad_id":               ad_id,
             "source_domain":       _extract_domain(url),
-            "url_sanitized":       _strip_url_params(url),  # para o relatório
+            "url_sanitized":       _strip_url_params(url),
             "source_field":        None,
             "http_status":         None,
             "content_type_header": None,
             "mime_detected":       None,
             "mime_valid":          None,
+            "content_type_match":  None,
             "size_bytes":          None,
             "width":               None,
             "height":              None,
@@ -819,7 +1007,6 @@ class ThumbnailValidator:
             "issues":              [],
         }
 
-        # 1. Validações de segurança antes do download
         url_error = _check_media_url(url)
         if url_error:
             result["issues"].append(url_error)
@@ -836,29 +1023,36 @@ class ThumbnailValidator:
 
             result["size_bytes"] = len(data)
 
-            # Validar URL final após redirecionamentos
             if final_url and final_url != url:
                 url_err_final = _check_media_url(final_url)
                 if url_err_final:
                     result["issues"].append(f"redirect_inseguro: {url_err_final}")
                     return result
 
-            # Salvar em arquivo temporário
             with tempfile.NamedTemporaryFile(delete=False, suffix=".img",
                                              prefix="csdash_poc_") as tmp:
                 tmp_path = tmp.name
                 tmp.write(data)
 
-            # Detectar MIME por assinatura real (magic bytes)
             mime = self._detect_mime(data)
             result["mime_detected"] = mime
+
+            # Validar correspondência Content-Type vs assinatura real
+            if ct:
+                ct_base = ct.split(";")[0].strip().lower()
+                if ct_base and ct_base != "application/octet-stream":
+                    result["content_type_match"] = (ct_base == mime)
+                    if ct_base != mime:
+                        result["issues"].append(
+                            f"content_type_mismatch: header={ct_base} detected={mime}"
+                        )
+
             if mime in _VALID_MIMES:
                 result["mime_valid"] = True
             else:
                 result["mime_valid"] = False
                 result["issues"].append(f"mime_invalido: {mime}")
 
-            # Validação completa com Pillow (dimensões + integridade)
             w, h, pil_error = self._get_dimensions_full(data)
             result["width"]  = w
             result["height"] = h
@@ -874,14 +1068,16 @@ class ThumbnailValidator:
             else:
                 result["issues"].append("dimensoes_nao_lidas")
 
-            result["valid"] = len(result["issues"]) == 0
+            # Válido se não houver issues fatais (content_type_mismatch é aviso)
+            fatal_issues = [i for i in result["issues"]
+                            if not i.startswith("content_type_mismatch")]
+            result["valid"] = len(fatal_issues) == 0
 
         except Exception as exc:
             self._log.warning("Falha na validação de capa ad_id=%s: %s",
                               ad_id, type(exc).__name__)
             result["issues"].append(f"erro: {type(exc).__name__}")
         finally:
-            # Excluir arquivo temporário em qualquer caso
             if tmp_path:
                 try:
                     os.unlink(tmp_path)
@@ -891,34 +1087,75 @@ class ThumbnailValidator:
         return result
 
     def _download(self, url: str) -> Tuple:
-        """Retorna (bytes|None, http_status, content_type, final_url)."""
-        try:
-            resp = self._session.get(
-                url, timeout=_DOWNLOAD_TIMEOUT, stream=True, allow_redirects=True,
-            )
-            final_url = resp.url
-            status    = resp.status_code
-            ct        = resp.headers.get("Content-Type", "")
+        """
+        Download seguro sem allow_redirects=True.
+        Valida cada URL antes de seguir redirecionamentos.
+        Fecha todas as respostas HTTP.
+        """
+        current_url = url
+        last_status = None
+        last_ct     = None
 
-            if status != 200:
-                self._log.warning("Thumbnail HTTP %s: %s", status, _safe_url(url))
-                return None, status, ct, final_url
+        for hop in range(_MAX_REDIRECT_HOPS + 1):
+            # Validar URL antes de cada requisição
+            url_error = _check_media_url(current_url)
+            if url_error:
+                self._log.warning("URL insegura (hop %d): %s | %s",
+                                  hop, url_error, _safe_url(current_url))
+                return None, last_status, last_ct, current_url
 
-            chunks, total = [], 0
-            for chunk in resp.iter_content(chunk_size=65536):
-                total += len(chunk)
-                if total > _DOWNLOAD_LIMIT_B:
-                    self._log.warning("Download interrompido: arquivo excede limite (%s)",
-                                      _safe_url(url))
-                    return None, status, ct, final_url
-                chunks.append(chunk)
+            resp = None
+            try:
+                resp = self._session.get(
+                    current_url, timeout=_DOWNLOAD_TIMEOUT,
+                    stream=True, allow_redirects=False,
+                )
+                last_status = resp.status_code
+                last_ct     = resp.headers.get("Content-Type", "")
 
-            return b"".join(chunks), status, ct, final_url
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    location = resp.headers.get("Location", "")
+                    resp.close()
+                    resp = None
+                    if not location:
+                        self._log.warning("Redirect sem Location: %s", _safe_url(url))
+                        return None, last_status, last_ct, current_url
+                    if hop >= _MAX_REDIRECT_HOPS:
+                        self._log.warning("Muitos redirecionamentos: %s", _safe_url(url))
+                        return None, last_status, last_ct, current_url
+                    current_url = location
+                    continue
 
-        except requests.exceptions.RequestException as exc:
-            self._log.warning("Erro de download: %s | %s",
-                              type(exc).__name__, _safe_url(url))
-            return None, None, None, None
+                if resp.status_code != 200:
+                    self._log.warning("Thumbnail HTTP %s: %s",
+                                      resp.status_code, _safe_url(url))
+                    resp.close()
+                    return None, last_status, last_ct, current_url
+
+                chunks, total = [], 0
+                for chunk in resp.iter_content(chunk_size=65536):
+                    total += len(chunk)
+                    if total > _DOWNLOAD_LIMIT_B:
+                        self._log.warning("Download interrompido: arquivo excede limite (%s)",
+                                          _safe_url(url))
+                        resp.close()
+                        return None, last_status, last_ct, current_url
+                    chunks.append(chunk)
+
+                resp.close()
+                return b"".join(chunks), last_status, last_ct, current_url
+
+            except requests.exceptions.RequestException as exc:
+                self._log.warning("Erro de download (hop %d): %s | %s",
+                                  hop, type(exc).__name__, _safe_url(current_url))
+                if resp is not None:
+                    try:
+                        resp.close()
+                    except Exception:
+                        pass
+                return None, last_status, last_ct, current_url
+
+        return None, last_status, last_ct, current_url
 
     @staticmethod
     def _detect_mime(data: bytes) -> str:
@@ -935,18 +1172,18 @@ class ThumbnailValidator:
     @staticmethod
     def _get_dimensions_full(data: bytes) -> Tuple:
         """
-        Retorna (width, height, error_msg|None).
-        Usa Pillow com load() completo para validação de integridade.
+        Validação completa com Pillow (img.load() = descompressão total).
+        Sem fallback por cabeçalho quando Pillow disponível.
         """
         if _PILLOW:
             try:
                 img = _PilImage.open(io.BytesIO(data))
-                img.load()  # Descompressão completa – detecta corrupção
+                img.load()
                 return img.width, img.height, None
             except Exception as exc:
                 return None, None, type(exc).__name__
 
-        # Fallback manual para PNG e GIF (formatos com headers fixos)
+        # Fallback apenas para PNG/GIF quando Pillow não instalado
         try:
             if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
                 w = int.from_bytes(data[16:20], "big")
@@ -963,8 +1200,11 @@ class ThumbnailValidator:
 
 # ── Categorização de métricas ─────────────────────────────────────────────────
 
+_INDETERMINATE_VALUES = {"UNKNOWN", "N/A", "NONE", ""}
+
+
 def _cat(value: Any, field_error: Optional[str] = None) -> dict:
-    """Retorna {"status": str, "value": Any} para uma métrica."""
+    """Retorna {"status": str, "value": Any}. UNKNOWN → available_unknown."""
     if field_error:
         return {"status": field_error, "value": None}
     if value is None:
@@ -975,8 +1215,8 @@ def _cat(value: Any, field_error: Optional[str] = None) -> dict:
         return {"status": status, "value": str(value)}
     except (TypeError, ValueError):
         sv = str(value).strip()
-        if not sv:
-            return {"status": "available_zero", "value": ""}
+        if sv.upper() in _INDETERMINATE_VALUES:
+            return {"status": "available_unknown", "value": sv}
         return {"status": "available_with_value", "value": sv}
 
 
@@ -997,13 +1237,15 @@ def _extract_video_action_val(arr: list) -> Optional[str]:
 def categorize_metrics(raw_groups: dict) -> dict:
     """
     Retorna dict de metric_name -> {"status": str, "value": Optional[str]}.
-    Preserva None em direct/actions para distinguir 'not_tested' de 'no_data'.
+    - UNKNOWN rankings → status "available_unknown" (não "available_with_value").
+    - Erros temporários preservados, não convertidos em ausência de dados.
+    - video_view_3s extraído de actions[action_type=video_view].
+    - Breakdowns incluem dados completos (campo "data").
     """
-    direct         = raw_groups.get("direct")       # None → chave ausente
-    actions        = raw_groups.get("actions")
-    video_3s_group = raw_groups.get("video_3s")
-    direct_errs    = raw_groups.get("direct_errors", {}) or {}
-    actions_errs   = raw_groups.get("actions_errors", {}) or {}
+    direct       = raw_groups.get("direct")
+    actions      = raw_groups.get("actions")
+    direct_errs  = raw_groups.get("direct_errors", {}) or {}
+    actions_errs = raw_groups.get("actions_errors", {}) or {}
 
     def _d(key: str) -> dict:
         if direct is None:
@@ -1059,16 +1301,19 @@ def categorize_metrics(raw_groups: dict) -> dict:
         val = _extract_video_action_val(arr)
         return _cat(val)
 
-    def _vid_3s() -> dict:
-        if video_3s_group is None:
+    def _vid_3s_from_actions() -> dict:
+        """Views de 3s = actions[action_type=video_view]. Diferente de video_play_actions."""
+        if actions is None:
             return {"status": "not_tested", "value": None}
-        arr = video_3s_group.get("video_view_3s_actions")
-        if arr is None:
+        err = actions_errs.get("actions")
+        if err:
+            return {"status": err, "value": None}
+        acts = actions.get("actions")
+        if acts is None:
             return {"status": "no_data", "value": None}
-        val = _extract_video_action_val(arr)
+        val = _extract_action(acts, "video_view")
         return _cat(val)
 
-    # outbound_clicks pode ser array em v25.0
     def _outbound() -> dict:
         if direct is None:
             return {"status": "not_tested", "value": None}
@@ -1085,27 +1330,43 @@ def categorize_metrics(raw_groups: dict) -> dict:
 
     def _bd(key: str) -> dict:
         bd = raw_groups.get(f"breakdown_{key}", {})
-        return {"status": bd.get("status", "not_tested"),
-                "records": bd.get("records")}
+        return {
+            "status":  bd.get("status", "not_tested"),
+            "records": bd.get("records"),
+            "data":    bd.get("data"),
+        }
 
     return {
+        # ── Alcance e entrega ──────────────────────────────────────────────────
         "impressions":               _d("impressions"),
         "reach":                     _d("reach"),
         "frequency":                 _d("frequency"),
         "spend":                     _d("spend"),
         "cpm":                       _d("cpm"),
+        # ── Cliques ───────────────────────────────────────────────────────────
+        "clicks":                    _d("clicks"),
+        "cpc":                       _d("cpc"),
         "inline_link_clicks":        _d("inline_link_clicks"),
         "inline_link_click_ctr":     _d("inline_link_click_ctr"),
         "outbound_clicks":           _outbound(),
+        "outbound_clicks_ctr":       _d("outbound_clicks_ctr"),
         "ctr":                       _d("ctr"),
         "cost_per_inline_link_click": _d("cost_per_inline_link_click"),
+        # ── Rankings ──────────────────────────────────────────────────────────
+        # UNKNOWN = sem dados suficientes → status available_unknown (não available_with_value)
         "quality_ranking":           _d("quality_ranking"),
         "engagement_rate_ranking":   _d("engagement_rate_ranking"),
         "conversion_rate_ranking":   _d("conversion_rate_ranking"),
+        # ── Leads / conversas ─────────────────────────────────────────────────
         "leads":                     _act("lead"),
         "cpl":                       _cpa("lead"),
         "conversas_iniciadas":       _act("onsite_conversion.messaging_conversation_started_7d"),
+        # ── Ações de conversão ────────────────────────────────────────────────
+        "purchases":                 _act("omni_purchase"),
+        "cost_per_purchase":         _cpa("omni_purchase"),
+        # ── Vídeo ─────────────────────────────────────────────────────────────
         "video_play_actions":        _vid_play(),
+        "video_view_3s":             _vid_3s_from_actions(),   # de actions[video_view]
         "video_p25":                 _vid("video_p25_watched_actions"),
         "video_p50":                 _vid("video_p50_watched_actions"),
         "video_p75":                 _vid("video_p75_watched_actions"),
@@ -1113,7 +1374,7 @@ def categorize_metrics(raw_groups: dict) -> dict:
         "video_p100":                _vid("video_p100_watched_actions"),
         "video_avg_time":            _vid("video_avg_time_watched_actions"),
         "thruplay":                  _vid("video_thruplay_watched_actions"),
-        "video_view_3s":             _vid_3s(),
+        # ── Segmentações ──────────────────────────────────────────────────────
         "breakdown_age_gender":      _bd("age_gender"),
         "breakdown_device":          _bd("device"),
         "breakdown_placement":       _bd("placement"),
@@ -1127,7 +1388,6 @@ def _field_entry(creative: dict, key: str) -> dict:
     val = creative.get(key)
     if val is None:
         return {"status": "ausente", "value": None}
-    # Sanitizar URLs de assinatura antes de incluir no relatório
     if isinstance(val, str) and val.startswith("http"):
         return {"status": "disponivel", "value": _strip_url_params(val)}
     return {"status": "disponivel", "value": val if not isinstance(val, dict) else "[objeto]"}
@@ -1136,8 +1396,10 @@ def _field_entry(creative: dict, key: str) -> dict:
 def build_ad_entry(ad: dict, creative: dict, creative_source: str,
                    creative_ext: dict, thumbnail: dict,
                    insights_raw: dict) -> dict:
-    fmt, evidences = classify_creative({**creative, **creative_ext})
-    metrics_cat    = categorize_metrics(insights_raw.get("_raw_groups", {}))
+    merged_creative = {**creative, **creative_ext}
+    fmt, evidences  = classify_creative(merged_creative)
+    fmt_analysis    = analyze_creative(merged_creative)
+    metrics_cat     = categorize_metrics(insights_raw.get("_raw_groups", {}))
 
     campaign = ad.get("campaign") or {}
     adset    = ad.get("adset") or {}
@@ -1152,12 +1414,14 @@ def build_ad_entry(ad: dict, creative: dict, creative_source: str,
     creative_fields["asset_feed_spec"]   = _field_entry(creative_ext, "asset_feed_spec")
 
     return {
-        "ad_id":           ad.get("id"),
-        "ad_name":         ad.get("name"),
-        "status":          ad.get("status"),
-        "effective_status": ad.get("effective_status"),
-        "created_time":    ad.get("created_time"),
-        "updated_time":    ad.get("updated_time"),
+        "ad_id":                   ad.get("id"),
+        "ad_name":                 ad.get("name"),
+        "status":                  ad.get("status"),
+        "effective_status":        ad.get("effective_status"),
+        "delivery_has_history":    ad.get("_has_historical_delivery"),
+        "delivery_note":           ad.get("_delivery_note"),
+        "created_time":            ad.get("created_time"),
+        "updated_time":            ad.get("updated_time"),
         "campaign": {
             "id":        campaign.get("id") or ad.get("campaign_id"),
             "name":      campaign.get("name"),
@@ -1173,11 +1437,14 @@ def build_ad_entry(ad: dict, creative: dict, creative_source: str,
             "creative_source": creative_source,
             "format":          fmt,
             "format_evidence": evidences,
+            "format_analysis": fmt_analysis,
             "fields":          creative_fields,
         },
         "thumbnail_validation": thumbnail,
         "metrics":              metrics_cat,
         "insights_period":      insights_raw.get("_period", {}),
+        "insights_attribution": insights_raw.get("_attribution", {}),
+        "actions_raw":          insights_raw.get("_raw_actions"),
     }
 
 
@@ -1186,7 +1453,7 @@ def build_report(account_info: dict, api_version: str, api_version_reported: str
                  limitations: list, recommendations: list) -> dict:
     return {
         "poc_meta_v2": {
-            "version":               "2.1.0-poc",
+            "version":               "2.2.0-poc",
             "api_version_requested": api_version,
             "api_version_reported":  api_version_reported or "nao_detectado",
             "generated_at":          datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1212,13 +1479,17 @@ def save_report(report: dict, output_dir: str) -> str:
     path  = os.path.join(output_dir, fname)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     return path
 
 
 def print_summary(report: dict, log_path: str) -> None:
     data = report["poc_meta_v2"]
     print("\n" + "=" * 70)
-    print("  META ADS CREATIVES AUDIT – POC v2.1")
+    print("  META ADS CREATIVES AUDIT – POC v2.2")
     print("=" * 70)
     print(f"  Conta       : {data['account']['name']}")
     print(f"  API solicit.: {data['api_version_requested']}")
@@ -1230,11 +1501,12 @@ def print_summary(report: dict, log_path: str) -> None:
         fmt    = ad["creative"]["format"]
         status = ad.get("effective_status", "?")
         thumb  = "✓" if ad["thumbnail_validation"].get("valid") else "✗"
+        hist   = "H" if ad.get("delivery_has_history") else "P"
         metrics_ok = sum(
             1 for v in ad["metrics"].values()
             if isinstance(v, dict) and v.get("status") == "available_with_value"
         )
-        print(f"  [{thumb}] {ad['ad_id']} | {fmt:<10} | {status:<20} | métricas_ok={metrics_ok}")
+        print(f"  [{thumb}][{hist}] {ad['ad_id']} | {fmt:<10} | {status:<20} | métricas_ok={metrics_ok}")
     print("=" * 70)
     print(f"  Log: {log_path}\n")
 
@@ -1243,7 +1515,7 @@ def print_summary(report: dict, log_path: str) -> None:
 
 def parse_args():
     import argparse
-    p = argparse.ArgumentParser(description="Meta Ads Creatives Audit – POC v2.1")
+    p = argparse.ArgumentParser(description="Meta Ads Creatives Audit – POC v2.2")
     p.add_argument("--output-dir", default=os.path.join(os.path.dirname(__file__), "reports"))
     p.add_argument("--dry-run", action="store_true",
                    help="Valida token e conta sem recuperar anúncios")
@@ -1271,7 +1543,7 @@ def main() -> None:
                else os.path.join(log_dir, "audit.log")
 
     logger.info("=" * 70)
-    logger.info("  Meta Ads Creatives Audit – POC v2.1.0")
+    logger.info("  Meta Ads Creatives Audit – POC v2.2.0")
     logger.info("  API: %s | Conta: %s", creds["api_version"], creds["account_id"])
     logger.info("=" * 70)
 
@@ -1320,7 +1592,7 @@ def main() -> None:
     logger.info("Anúncios selecionados: %d (ativos+históricos)", len(selected))
 
     thumb_validator = ThumbnailValidator(logger)
-    ad_entries: list = []
+    ad_entries: list  = []
     limitations: list = []
 
     for ad in selected:
@@ -1332,7 +1604,6 @@ def main() -> None:
             time.sleep(_RATE_PAUSE)
             creative_ext = client.fetch_creative_extended(cr_id)
 
-        # Validação de capa com fallback thumbnail_url → image_url
         thumb_result: dict = {"valid": None, "issues": ["skipped"]}
         if not args.skip_thumbnails:
             merged_cr = {**creative, **creative_ext}
@@ -1341,7 +1612,6 @@ def main() -> None:
                 issues = thumb_result.get("issues", [])
                 limitations.append(f"ad_id={ad.get('id')}: capa inválida – {'; '.join(issues)}")
 
-        # Métricas
         insights_raw: dict = {"_raw_groups": {}, "_period": date_params}
         if not args.skip_metrics and ad.get("id"):
             time.sleep(_RATE_PAUSE)
@@ -1350,17 +1620,20 @@ def main() -> None:
         entry = build_ad_entry(ad, creative, cr_source, creative_ext,
                                thumb_result, insights_raw)
         ad_entries.append(entry)
-        logger.info("Processado: ad_id=%s formato=%s capa=%s cr_source=%s",
+        logger.info("Processado: ad_id=%s formato=%s capa=%s cr_source=%s hist=%s",
                     ad.get("id"), entry["creative"]["format"],
-                    thumb_result.get("valid"), cr_source)
+                    thumb_result.get("valid"), cr_source,
+                    ad.get("_has_historical_delivery"))
 
     recommendations = [
         "Token de sistema de longa duração para produção.",
-        "Usar creative{} como campo primário – confirmado como mais confiável.",
+        "creative{} confirmado como campo primário mais confiável.",
         "Para SHARE sem video_id/image_url, ampliar investigação de object_story_spec.",
         "Métricas de ranking disponíveis apenas para campanhas recentes e ativas.",
         "Breakdowns de age,gender exigem volume mínimo de impressões.",
         "Período lifetime pode omitir dados de janelas curtas (ThruPlay 7d).",
+        "video_view_3s extraído de actions[action_type=video_view] (campo direto rejeitado pela API).",
+        "Histórico via insights limitado a 90 dias; ajustar date_preset para períodos maiores.",
     ]
 
     report   = build_report(account_info, creds["api_version"],
