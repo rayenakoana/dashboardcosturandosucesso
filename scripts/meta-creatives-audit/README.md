@@ -1,175 +1,172 @@
-# Meta Ads Creatives Audit – POC v1
+# Meta Ads Creatives Audit – POC v2
 
-Script de auditoria e recuperação experimental de criativos reais da Meta Ads API,
-desenvolvido como prova de conceito para o dashboard **Costurando Sucesso**.
-
----
-
-## Objetivo
-
-Validar na prática:
-1. Acesso autenticado à Meta Marketing API v19.0
-2. Recuperação de até 5 criativos reais de uma conta de anúncios
-3. Extração de campos relevantes (tipo, status, completude, CTA, URLs)
-4. Geração de relatório JSON estruturado para análise posterior
+Script de auditoria de criativos de anúncios da Meta (Facebook/Instagram).  
+Versão da API: **v25.0** (padrão; configurável via `META_API_VERSION`).
 
 ---
 
-## Pré-requisitos (na VPS)
+## Arquivos
 
-| Requisito | Versão mínima |
-|-----------|--------------|
-| Python    | 3.8+         |
-| pip       | qualquer     |
-| Acesso à internet | graph.facebook.com:443 |
-
-**Permissões necessárias no token Meta:**
-- `ads_read`
-- `business_management` (opcional, para info de conta)
+| Arquivo | Descrição |
+|---|---|
+| `audit_meta_creatives.py` | Script principal v2 |
+| `test_audit_static.py` | Testes estáticos (sem credenciais reais) |
+| `requirements.txt` | Dependências Python |
+| `.env.example` | Template de variáveis de ambiente |
+| `.gitignore` | Exclui `.env`, relatórios e logs do git |
 
 ---
 
-## Instalação e Execução na VPS
+## Restrições de operação
 
-### 1. Baixar os arquivos em diretório isolado
-
-```bash
-mkdir -p /home/ubuntu/csdash-meta-creatives-poc
-cd /home/ubuntu/csdash-meta-creatives-poc
-
-# Baixar apenas a pasta do script (sem git pull no diretório principal)
-git clone \
-  --no-checkout \
-  --depth=1 \
-  --filter=blob:none \
-  https://github.com/rayenakoana/dashboardcosturandosucesso.git \
-  repo-tmp
-
-cd repo-tmp
-git sparse-checkout init --cone
-git sparse-checkout set scripts/meta-creatives-audit
-git checkout feature/meta-ads-creatives-poc-v1
-cp -r scripts/meta-creatives-audit /home/ubuntu/csdash-meta-creatives-poc/
-cd /home/ubuntu/csdash-meta-creatives-poc
-rm -rf repo-tmp
-```
-
-### 2. Instalar dependências
-
-```bash
-cd /home/ubuntu/csdash-meta-creatives-poc/meta-creatives-audit
-pip install -r requirements.txt
-```
-
-### 3. Configurar credenciais (NUNCA commitar)
-
-```bash
-export META_ACCESS_TOKEN="seu_token_aqui"
-export META_AD_ACCOUNT_ID="act_seu_id_aqui"
-```
-
-### 4. Validação inicial (dry-run, sem baixar criativos)
-
-```bash
-python audit_meta_creatives.py --dry-run
-```
-
-### 5. Execução completa
-
-```bash
-python audit_meta_creatives.py --limit 5 --output-dir ./reports
-```
-
----
-
-## Saídas
-
-| Arquivo | Localização | Conteúdo |
-|---------|-------------|----------|
-| Relatório JSON | `./reports/meta_creatives_audit_YYYYMMDD_HHMMSS.json` | Dados estruturados dos criativos + métricas de cobertura |
-| Log de execução | `./logs/audit_YYYYMMDD_HHMMSS.log` | Trace completo de cada etapa |
-
----
-
-## Estrutura do Relatório JSON
-
-```json
-{
-  "poc_meta": {
-    "versao": "1.0.0-poc",
-    "gerado_em": "...",
-    "conta": { "id", "nome", "status", "moeda", "timezone" },
-    "cobertura": {
-      "alvo": 5,
-      "recuperados": 5,
-      "cobertura_pct": 100.0
-    },
-    "auditoria_criativos": [
-      {
-        "seq": 1,
-        "id": "...",
-        "nome": "...",
-        "tipo": "IMAGE | VIDEO | ...",
-        "status_efetivo": "ACTIVE | PAUSED | ...",
-        "completude": {
-          "score": "5/5",
-          "flags": {
-            "tem_imagem_ou_thumb": true,
-            "tem_video": false,
-            "tem_texto": true,
-            "tem_cta": true,
-            "tem_url_destino": true
-          }
-        }
-      }
-    ],
-    "distribuicao_tipos": { "IMAGE": 3, "VIDEO": 2 },
-    "distribuicao_status": { "ACTIVE": 4, "PAUSED": 1 },
-    "qualidade_geral": {
-      "criativos_completos": 4,
-      "pct_completos": 80.0
-    }
-  }
-}
-```
-
----
-
-## Argumentos disponíveis
-
-```
---dry-run          Valida credenciais sem baixar criativos
---limit N          Número de criativos (padrão: 5)
---output-dir PATH  Diretório de saída (padrão: ./reports/)
-```
-
----
-
-## Restrições desta POC
-
-- Apenas **leitura** – nenhum dado é criado ou modificado na conta Meta
-- Nenhuma credencial é armazenada ou logada (apenas prefixo mascarado)
-- O resultado desta POC não valida o pipeline de integração completo
-- A confirmação da POC como bem-sucedida depende da execução real na VPS
-
----
-
-## Limitações identificadas
-
-1. Token de curta duração (< 1h) exige refresh manual para uso em produção
-2. Conta sem criativos retorna lista vazia (exit code 5)
-3. Rate limits da API podem atrasar coletas de volumes maiores
-4. Campos de mídia (image_url, video_id) requerem permissões adicionais em alguns casos
-5. Script não persiste dados em banco – apenas arquivo JSON local
+- Somente operações de **leitura** na Meta (sem criação, edição ou exclusão).
+- Não alterar: n8n, Supabase, CAPI, CTWA, frontend, produção, homologação.
+- Não criar tabelas, buckets ou políticas RLS.
+- Não realizar `git pull` no diretório `csdash-integracao-teste`.
+- POC **não** é considerada validada até a execução real na VPS ser confirmada.
 
 ---
 
 ## Segurança
 
-- **Nunca** commitar o arquivo `.env` com tokens reais
-- Revogar tokens após o teste se forem de curta duração
-- Manter o diretório `/home/ubuntu/csdash-meta-creatives-poc/` fora do git
+- Autenticação via `Authorization: Bearer` (token nunca em URL ou parâmetro).
+- Token nunca registrado em log, nem parcialmente.
+- URLs são sanitizadas (sem query params) antes do log.
+- Exceções e respostas de erro são sanitizadas antes do log.
+- Redirecionamentos para domínios externos são bloqueados.
+- Download de capas via sessão HTTP **separada**, sem credenciais Meta.
+- Arquivos temporários excluídos após cada validação de capa.
+- Número máximo de requisições e paginações limitado por constante.
+- Sem criação de arquivo `.env` com credenciais.
 
 ---
 
-*POC – Aguardar resultado da execução na VPS antes de considerar validada.*
+## Configuração
+
+Defina as variáveis de ambiente **antes** de executar.  
+Nunca salve o token em arquivo `.env` nem o envie ao GitHub.
+
+```bash
+export META_ACCESS_TOKEN='EAA...'
+export META_AD_ACCOUNT_ID='act_388021709289112'
+# Opcional – padrão: v25.0
+export META_API_VERSION='v25.0'
+```
+
+---
+
+## Instalação (VPS – diretório isolado)
+
+### Passo 1 – Baixar exclusivamente a POC
+
+```bash
+mkdir -p ~/meta-audit-poc && cd ~/meta-audit-poc
+
+git clone \
+  --filter=blob:none \
+  --no-checkout \
+  --depth=1 \
+  --branch feature/meta-ads-creatives-poc-v1 \
+  https://github.com/rayenakoana/dashboardcosturandosucesso.git \
+  repo
+
+cd repo
+git sparse-checkout init --cone
+git sparse-checkout set scripts/meta-creatives-audit
+git checkout feature/meta-ads-creatives-poc-v1
+
+cd scripts/meta-creatives-audit
+```
+
+### Passo 2 – Criar ambiente virtual isolado
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+---
+
+## Execução
+
+### Dry-run (valida token e conta, sem buscar anúncios)
+
+```bash
+python3 audit_meta_creatives.py --dry-run
+```
+
+### Execução completa (5 anúncios com diversidade de formato)
+
+```bash
+python3 audit_meta_creatives.py
+```
+
+### Opções disponíveis
+
+```
+--dry-run              Valida credenciais sem buscar anúncios
+--limit N              Número de anúncios (padrão: 5)
+--skip-thumbnails      Pula validação de capas
+--skip-metrics         Pula coleta de métricas
+--output-dir DIR       Diretório para o relatório JSON (padrão: ./reports)
+```
+
+### Exemplos
+
+```bash
+# Apenas métricas, sem download de capas
+python3 audit_meta_creatives.py --skip-thumbnails
+
+# Buscar 3 anúncios, salvar em diretório customizado
+python3 audit_meta_creatives.py --limit 3 --output-dir /tmp/relatorios
+```
+
+---
+
+## Saída
+
+Após a execução, dois arquivos são gerados:
+
+- **Relatório JSON**: `reports/meta_audit_v2_<timestamp>.json`
+- **Log de execução**: `logs/audit_<timestamp>.log`
+
+O relatório contém:
+- Informações da conta (nome, moeda, fuso horário)
+- Versão da API solicitada e reportada
+- 5 anúncios com diversidade de formato (CAROUSEL, VIDEO, IMAGE, FLEXIBLE)
+- Por anúncio: id, nome, campanha, conjunto, criativo, formato com evidência estrutural
+- Validação de capa (status HTTP, MIME, dimensões, tamanho)
+- Métricas categorizadas: `available_with_value`, `available_zero`, `no_data`, `incompatible`, `not_tested`
+- Contagem total de requisições à API
+- Limitações encontradas e recomendações
+
+---
+
+## Testes locais
+
+Execute sem credenciais reais:
+
+```bash
+python3 test_audit_static.py
+```
+
+Cobertura dos testes:
+- Sanitização de token em logs
+- Sanitização de URLs
+- Classificação de formato (CAROUSEL, VIDEO, IMAGE, FLEXIBLE, UNKNOWN)
+- Categorização de métricas (todos os 5 status)
+- Validação de capas (mocked): MIME, dimensões, limpeza de temporários
+- Estrutura do relatório JSON
+- Ausência de credenciais no relatório
+- Inicialização segura do MetaAPIClient (Bearer, sem token em URL)
+- Seleção diversificada de anúncios
+
+---
+
+## Encerrar ambiente virtual
+
+```bash
+deactivate
+```
