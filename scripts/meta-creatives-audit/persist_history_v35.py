@@ -9,6 +9,7 @@ import re
 import sys
 import time
 import hashlib
+import traceback
 from pathlib import Path
 from collections import Counter
 
@@ -203,6 +204,16 @@ def main():
             result={"ad_id":aid,"status":"error","error":type(exc).__name__}
             if type(exc) is RuntimeError and re.fullmatch(r"RPC V34 HTTP [0-9]+",msg):
                 result["rpc_error"]=msg
+            known={"Variacao sem imagem ou miniatura adequada",
+                   "Criativo mudou","Variantes mudaram","Anuncio indisponivel",
+                   "Anuncio ja existente fora do checkpoint",
+                   "Período de entrega não confirmado","Período de ações divergente",
+                   "Falha de transporte Supabase","Objeto existente diverge do SHA-256",
+                   "Estado mudou durante preflight","RPC V34 nao confirmada"}
+            if msg in known:
+                result["reason"]=msg
+            result["trace"]=[{"file":Path(f.filename).name,"function":f.name,"line":f.lineno}
+                             for f in traceback.extract_tb(exc.__traceback__)[-5:]]
             if args.write:
                 j["inflight"]={**j["inflight"],**result}
                 save(path,j)
