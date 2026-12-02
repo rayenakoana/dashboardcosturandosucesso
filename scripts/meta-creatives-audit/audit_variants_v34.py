@@ -40,6 +40,28 @@ def configured_format(creative):
     roles = {v["role"] for v in variants}
     return "MIXED" if len(roles) == 2 else ("IMAGE" if "image" in roles else "VIDEO")
 
+def thumbnail_candidates(items):
+    """Keep original top three, then try tail/middle and other distinct URLs.
+    At most eight candidates from the returned page. Never alter signed URLs.
+    """
+    ranked=sorted(items,key=lambda t: (-int(t.get("width") or 0)*int(t.get("height") or 0),
+                                       not bool(t.get("is_preferred"))))
+    if not ranked:
+        return []
+    order=list(range(min(3,len(ranked))))+[len(ranked)-1,len(ranked)//2]+list(range(len(ranked)))
+    selected=[]
+    seen=set()
+    for i in order:
+        t=ranked[i]
+        uri=t.get("uri")
+        if not isinstance(uri,str) or not uri or uri in seen:
+            continue
+        seen.add(uri)
+        selected.append(t)
+        if len(selected)>=8:
+            break
+    return selected
+
 def recover_variants(api, pipeline, creative, account):
     variants = []
     for v in expected_variants(creative):
@@ -51,11 +73,9 @@ def recover_variants(api, pipeline, creative, account):
             response = api._get("/"+v["source_id"]+"/thumbnails", params={
                 "fields":"uri,width,height,is_preferred","limit":25})
             candidates = response.get("data") or []
-            # Limited to first page and three downloads. No claim of complete thumbnail enumeration.
-            candidates.sort(key=lambda t: (-int(t.get("width") or 0)*int(t.get("height") or 0),
-                                           not bool(t.get("is_preferred"))))
+            # Bounded fallback within the returned page; no claim of exhaustive enumeration.
             asset = None
-            for t in candidates[:3]:
+            for t in thumbnail_candidates(candidates):
                 if not t.get("uri"):
                     continue
                 item = pipeline._try_download(t["uri"], "thumbnail_url")
