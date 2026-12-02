@@ -46,11 +46,11 @@ def recover_variants(api, pipeline, creative, account):
             asset = pipeline._select_best(candidates)
         else:
             response = api._get("/"+v["source_id"]+"/thumbnails", params={
-                "fields":"id,uri,width,height,is_preferred","limit":25})
+                "fields":"uri,width,height,is_preferred","limit":25})
             candidates = response.get("data") or []
             # Limited to first page and three downloads. No claim of complete thumbnail enumeration.
             candidates.sort(key=lambda t: (-int(t.get("width") or 0)*int(t.get("height") or 0),
-                                           not bool(t.get("is_preferred")), str(t.get("id") or "")))
+                                           not bool(t.get("is_preferred"))))
             asset = None
             for t in candidates[:3]:
                 if not t.get("uri"):
