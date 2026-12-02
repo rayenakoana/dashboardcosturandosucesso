@@ -1,7 +1,7 @@
 """Contratos V34.1 offline. Nenhuma requisicao externa."""
 import unittest
 from unittest.mock import Mock
-from audit_variants_v34 import expected_variants, configured_format, recover_variants, build_variant_snapshot, ACCOUNT
+from audit_variants_v34 import thumbnail_candidates, expected_variants, configured_format, recover_variants, build_variant_snapshot, ACCOUNT
 from collect_meta_creatives import ImageResult
 from test_mixed_v33 import AD_ID, CREATIVE_ID, SINCE, UNTIL
 
@@ -76,5 +76,35 @@ class VariantContract(unittest.TestCase):
         api=Mock()
         api._get.return_value={"data":[]}
         with self.assertRaises(RuntimeError): recover_variants(api,Mock(),d[1],ACCOUNT)
+
+    def test_cdn_fallback_last_candidate(self):
+        d=fixture(0,1)
+        api=Mock()
+        candidates=[{"uri":"candidate"+str(i),"width":1080,"height":1920} for i in range(35)]
+        api._get.return_value={"data":candidates}
+        p=Mock()
+        p._try_download.side_effect=lambda url,source: d[-1][0]["asset"] if url=="candidate34" else None
+        result=recover_variants(api,p,d[1],ACCOUNT)
+        self.assertEqual(len(result),1)
+        self.assertEqual([call.args[0] for call in p._try_download.call_args_list],["candidate0","candidate1","candidate2","candidate34"])
+
+    def test_thumbnail_fallback_is_bounded_and_unique(self):
+        candidates=[{"uri":"candidate"+str(i),"width":1080,"height":1920} for i in range(100)]
+        candidates.insert(1,candidates[0])
+        items=thumbnail_candidates(candidates)
+        urls=[x["uri"] for x in items]
+        self.assertEqual(len(urls),8)
+        self.assertEqual(len(set(urls)),8)
+        self.assertIn("candidate99",urls)
+        self.assertEqual(thumbnail_candidates([]),[])
+
+    def test_all_cdn_candidates_fail_closed(self):
+        d=fixture(0,1)
+        api=Mock()
+        api._get.return_value={"data":[{"uri":"candidate"+str(i),"width":1080,"height":1920} for i in range(35)]}
+        p=Mock()
+        p._try_download.return_value=None
+        with self.assertRaises(RuntimeError): recover_variants(api,p,d[1],ACCOUNT)
+        self.assertEqual(p._try_download.call_count,8)
 
 if __name__=="__main__": unittest.main()
