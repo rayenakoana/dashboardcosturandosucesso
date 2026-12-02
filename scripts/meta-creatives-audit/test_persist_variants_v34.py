@@ -1,7 +1,7 @@
 """Contratos offline do piloto de persistencia V34.2."""
 import os
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, MagicMock, patch
 from test_variants_v34 import fixture, SINCE, UNTIL
 from audit_variants_v34 import build_variant_snapshot, ACCOUNT
 from persist_variants_v34 import V34Client, persist, restore, PILOTS
@@ -95,6 +95,7 @@ class V34Persistence(unittest.TestCase):
         response=Mock()
         response.status_code=200
         response.json.return_value={"status":"validated","ad_id":AID,"creative_id":CID,"assets":len(s["assets"]),"links":len(s["links"])}
+        c.request.return_value=MagicMock()
         c.request.return_value.__enter__.return_value=response
         V34Client.rpc(c,s)
         self.assertEqual(c.request.call_args.args,("POST","/rest/v1/rpc/persist_meta_ads_snapshot_v34"))
