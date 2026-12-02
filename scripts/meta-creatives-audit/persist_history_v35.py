@@ -127,10 +127,10 @@ def check_database(client,rows,done):
         if (rec["creative_id"],rec["media_format"],rec["is_current"],rec["sync_status"])!=(r["creative_id"],r["format"],True,"ok"):
             raise ValueError("Criativo cadastrado divergente")
 
-def process(row,write):
+def process(row,write,api_factory=MetaAPIClient):
     aid,cid=row["ad_id"],row["creative_id"]
     fmt,ni,nv=profile(row)
-    api=MetaAPIClient(os.environ["META_ACCESS_TOKEN"],ACCOUNT,"v25.0",logging.getLogger("meta"))
+    api=api_factory(os.environ["META_ACCESS_TOKEN"],ACCOUNT,"v25.0",logging.getLogger("meta"))
     def budget():
         api._check_timeout()
         api.request_count+=1
@@ -160,6 +160,7 @@ def process(row,write):
         return {**result,"format":fmt,"requests":api.request_count}
     finally:
         client.session.close()
+        api._session.close()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
