@@ -79,7 +79,7 @@ def main():
     if cooldown:
         print(json.dumps({"status":"cooldown_active","quota_pause":cooldown,"graph_calls":0},indent=2),flush=True)
         return 0
-    guard=GraphGuard()
+    guard=GraphGuard(adaptive=os.environ.get("CS_META_ADAPTIVE_BUDGET")=="1")
     client=V34Client(os.environ["SUPABASE_URL"],os.environ["SUPABASE_SERVICE_ROLE_KEY"])
     try:
         baseline=audit(client,rows,j["done"])
