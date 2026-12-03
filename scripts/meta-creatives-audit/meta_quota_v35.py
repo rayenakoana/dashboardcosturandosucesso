@@ -41,9 +41,10 @@ def numbers(headers):
     return max(usage,default=None),max(minutes,default=0)
 
 class GraphGuard:
-    def __init__(self,threshold=70,max_calls=80,spacing=2,clock=time.monotonic,sleeper=time.sleep):
+    def __init__(self,threshold=70,max_calls=80,spacing=2,clock=time.monotonic,sleeper=time.sleep,adaptive=False):
         self.threshold=threshold
         self.max_calls=max_calls
+        self.adaptive=adaptive
         self.spacing=spacing
         self.clock=clock
         self.sleeper=sleeper
@@ -55,8 +56,15 @@ class GraphGuard:
     def pause(self,reason,minutes=0):
         minimum=15 if reason=="rate_limit" else 5
         raise QuotaPause(reason,self.last_usage,max(minimum,math.ceil(minutes)),self.calls)
+    def effective_budget(self):
+        # Extend only with complete telemetry and conservative observed consumption.
+        if (self.adaptive and self.max_calls==80 and self.calls>=80
+                and self.headers_seen==self.calls and self.last_usage is not None
+                and self.last_usage<=45 and self.peak is not None and self.peak<=60):
+            return 160
+        return self.max_calls
     def before(self):
-        if self.calls>=self.max_calls:
+        if self.calls>=self.effective_budget():
             self.pause("local_budget")
         if self.last is not None:
             self.sleeper(max(0,self.spacing-(self.clock()-self.last)))
